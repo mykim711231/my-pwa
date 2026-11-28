@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onPlaybackExit } from './playbackLifecycle';
 import { Link, useSearchParams } from 'react-router-dom';
 import { TARGETS, targetLines, useLearning, type Content, type Lesson, type Line, type Target } from './data';
 import { speak, stopSpeech, usePlayback, type Pass } from './speech';
@@ -59,33 +60,44 @@ function ListeningSession({ lesson, locale, daily }: { lesson: Lesson; locale: s
   const lines = targetLines(lesson, target);
   const stage = dailyPasses.findIndex((step) => elapsed < step.end);
   const running = started !== undefined && stage >= 0;
-  const stop = () => { player.stop(); setStarted(undefined); };
+  const timer = useRef<number>();
+  const pauseClock = useCallback(() => {
+    window.clearInterval(timer.current);
+    player.pause();
+    setStarted(undefined);
+  }, [player.pause]);
+  const reset = () => { pauseClock(); player.stop(); setElapsed(0); };
+  useEffect(() => onPlaybackExit(pauseClock), [pauseClock]);
   useEffect(() => {
-    if (started === undefined) return;
-    const timer = window.setInterval(() => setElapsed(Math.min(600, Math.floor((Date.now() - started) / 1000))), 250);
-    return () => window.clearInterval(timer);
+    if (started === undefined || document.hidden) return;
+    const interval = window.setInterval(() => setElapsed(Math.min(600, Math.floor((Date.now() - started) / 1000))), 250);
+    timer.current = interval;
+    return () => window.clearInterval(interval);
   }, [started]);
   useEffect(() => {
-    if (!running) { if (daily) player.stop(); return; }
+    if (!running || document.hidden) {
+      if (daily && stage < 0) { window.clearInterval(timer.current); player.stop(); setStarted(undefined); }
+      return;
+    }
     void player.play(lines, [dailyPasses[stage].pass], korean, true);
-    return () => player.stop();
+    return player.pause;
   }, [running, stage, target, korean, daily]);
   const shown = player.position ? lines[player.position.index] : undefined;
   const pass = player.position?.pass;
   return <>
-    <TargetSelect value={target} change={(value) => { if (value !== target) { stop(); setElapsed(0); setTarget(value); } }} />
+    <TargetSelect value={target} change={(value) => { if (value !== target) { reset(); setTarget(value); } }} />
     <p className="muted">{lines.length}문장</p>
     {daily ? <>
       <div className="card row" role="status"><b>{timeText(600 - elapsed)}</b>
         <span>{stage < 0 ? '10분 학습 완료' : `${stage + 1}/6 · ${dailyPasses[stage].label}`}</span></div>
       <div className="buttons">
-        {running ? <button type="button" onClick={stop}>일시 정지</button> :
+        {running ? <button type="button" onClick={pauseClock}>일시 정지</button> :
           <button type="button" className="primary" onClick={() => {
             const offset = elapsed === 600 ? 0 : elapsed;
             setElapsed(offset);
             setStarted(Date.now() - offset * 1000);
           }}>{elapsed > 0 && elapsed < 600 ? '이어서 듣기' : '10분 데일리 시작'}</button>}
-        {elapsed > 0 && <button type="button" onClick={() => { stop(); setElapsed(0); }}>처음부터</button>}
+        {elapsed > 0 && <button type="button" onClick={reset}>처음부터</button>}
       </div>
     </> : <div className="buttons">
       <button type="button" aria-pressed={repeat} onClick={() => { player.stop(); setRepeat(!repeat); }}>한 과 반복</button>
