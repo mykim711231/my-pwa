@@ -1,0 +1,4 @@
+interface:
+  display_name: "Speak PWA 생성"
+  short_description: "Speak 회화 PWA와 교재 생성"
+  default_prompt: "PWA Speak 생성 독일어"

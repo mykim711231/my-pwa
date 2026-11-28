@@ -1,0 +1,52 @@
+{
+  "name": "GermanSpeak",
+  "language": "독일어",
+  "locale": "de-DE",
+  "pronunciation": "국제 음성 기호(IPA)",
+  "githubOwner": "mykim711231",
+  "color": "#6d28a8",
+  "volumes": [
+    {
+      "level": 1,
+      "title": "첫 만남과 카페",
+      "topics": [
+        "카페에서 주문하기",
+        "서로 소개하기"
+      ]
+    },
+    {
+      "level": 2,
+      "title": "이동과 여행",
+      "topics": [
+        "기차 승강장 찾기",
+        "숙소에서 체크인하기"
+      ]
+    },
+    {
+      "level": 3,
+      "title": "생활과 직장",
+      "topics": [
+        "업무 일정 확인하기",
+        "상대에게 부탁하기"
+      ]
+    },
+    {
+      "level": 4,
+      "title": "고객과 프로젝트",
+      "topics": [
+        "회의 일정 조율하기",
+        "프로젝트 상태 보고하기"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "vol1-01",
+      "file": "lessons/cafe.md"
+    },
+    {
+      "id": "vol4-01",
+      "file": "lessons/meeting.md"
+    }
+  ]
+}

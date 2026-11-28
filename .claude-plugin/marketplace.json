@@ -1,0 +1,13 @@
+{
+  "name": "my-pwa",
+  "owner": {
+    "name": "mykim711231"
+  },
+  "plugins": [
+    {
+      "name": "my-pwa",
+      "source": "./",
+      "description": "한국어 사용자를 위한 Speak 회화 학습 PWA를 교재 Markdown과 함께 생성하고 검증합니다."
+    }
+  ]
+}

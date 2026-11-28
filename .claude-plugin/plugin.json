@@ -1,0 +1,9 @@
+{
+  "name": "my-pwa",
+  "version": "0.1.0",
+  "description": "한국어 사용자를 위한 Speak 회화 학습 PWA를 교재 Markdown과 함께 생성하고 검증합니다.",
+  "author": {
+    "name": "mykim711231"
+  },
+  "repository": "https://github.com/mykim711231/my-pwa"
+}

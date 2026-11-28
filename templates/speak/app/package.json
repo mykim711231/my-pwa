@@ -1,0 +1,39 @@
+{
+  "name": "speak-pwa",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node scripts/build-content.mjs && vite",
+    "build": "node scripts/build-content.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "verify:content": "node scripts/build-content.mjs --verify",
+    "verify:pwa": "node scripts/verify-pwa.mjs",
+    "sync:curriculum": "node scripts/build-content.mjs --sync"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "7.18.7",
+    "qrcode.react": "4.2.0",
+    "zustand": "4.5.7"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "14.0.6"
+    }
+  },
+  "devDependencies": {
+    "vite": "7.3.8",
+    "vite-plugin-pwa": "2.0.0",
+    "workbox-build": "7.4.1",
+    "workbox-window": "7.4.1",
+    "typescript": "5.9.3",
+    "@vitejs/plugin-react": "5.2.0",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7"
+  }
+}
