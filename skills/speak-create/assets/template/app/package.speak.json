@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "dev": "node scripts/build-content.mjs && vite",
+    "build": "node scripts/build-content.mjs && tsc --noEmit && vite build",
+    "verify:content": "node scripts/build-content.mjs --verify",
+    "sync:curriculum": "node scripts/build-content.mjs --sync"
+  },
+  "dependencies": {
+    "zustand": "4.5.7"
+  }
+}

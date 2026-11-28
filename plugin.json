@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "my-pwa",
-  "version": "0.1.0",
-  "description": "한국어 사용자를 위한 Speak 회화 학습 PWA를 교재 Markdown과 함께 생성하고 검증합니다.",
+  "version": "0.2.0",
+  "description": "기본 PWA와 Speak 회화 PWA를 공통 설치·업데이트·설정 템플릿으로 생성하고 검증합니다.",
   "author": {
     "name": "mykim711231"
   },
@@ -11,8 +11,8 @@
     "com.openai": {
       "interface": {
         "displayName": "My PWA",
-        "shortDescription": "Speak 회화 PWA 생성",
-        "longDescription": "한국어 사용자를 위한 Speak 회화 학습 PWA를 교재 Markdown과 함께 생성하고 검증합니다.",
+        "shortDescription": "기본 PWA와 Speak PWA 생성",
+        "longDescription": "기본 PWA와 Speak 회화 PWA를 공통 설치·업데이트·설정 템플릿으로 생성하고 검증합니다.",
         "developerName": "mykim711231",
         "category": "Developer Tools",
         "capabilities": [

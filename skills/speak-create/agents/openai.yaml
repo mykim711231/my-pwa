@@ -1,4 +1,4 @@
 interface:
   display_name: "Speak PWA 생성"
-  short_description: "Speak 회화 PWA와 교재 생성"
-  default_prompt: "PWA Speak 생성 독일어"
+  short_description: "Speak 회화 학습 PWA와 언어별 Markdown 교재 생성"
+  default_prompt: "$speak-create로 독일어 회화 PWA를 만들어 줘."
