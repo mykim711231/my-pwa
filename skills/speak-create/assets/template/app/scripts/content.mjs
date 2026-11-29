@@ -47,6 +47,95 @@ function required(...values) {
   if (values.some((value) => !value)) throw new Error('표의 필수 칸이 비어 있습니다.');
 }
 
+const WORD_COLUMNS = ['단어', '발음', '품사', '뜻', '어원', '예문', '예문 발음', '예문 뜻'];
+const LEGACY_WORD_COLUMNS = ['단어', '발음', '품사', '뜻', '예문', '예문 뜻'];
+
+function tableCells(line, label, id) {
+  if (!line.trim().startsWith('|') || !line.trim().endsWith('|')) {
+    throw new Error(`${id} ${label}의 표 형식을 확인하세요.`);
+  }
+  return line.trim().slice(1, -1).split('|').map((part) => part.trim().replace(/&#124;/g, '|'));
+}
+
+function wordTable(data, label, id) {
+  const lines = data.trim().split('\n').filter((line) => line.trim());
+  if (lines.length < 3) throw new Error(`${id} ${label}에 표 제목, 구분행과 데이터가 필요합니다.`);
+  const header = tableCells(lines[0], label, id);
+  if (header.join('|') !== WORD_COLUMNS.join('|') && header.join('|') !== LEGACY_WORD_COLUMNS.join('|')) {
+    throw new Error(`${id} ${label}의 단어 표 열을 확인하세요.`);
+  }
+  const divider = tableCells(lines[1], label, id);
+  if (divider.length !== header.length || !divider.every((cell) => /^:?-{3,}:?$/.test(cell))) {
+    throw new Error(`${id} ${label}의 구분행을 확인하세요.`);
+  }
+  const extended = header.length === WORD_COLUMNS.length;
+  return lines.slice(2).map((line) => {
+    const row = tableCells(line, label, id);
+    if (row.length !== header.length) throw new Error(`${id} ${label}의 표 열 수를 확인하세요.`);
+    return extended
+      ? row
+      : [row[0], row[1], row[2], row[3], '', row[4], '', row[5]];
+  });
+}
+
+function wordId(lessonId, label, text, index) {
+  return `${lessonId}:${label}:${text.normalize('NFC').toLowerCase()}:s${index + 1}`;
+}
+
+function normalizeWords(rows, label, entry) {
+  const groups = new Map();
+  for (const [text, reading, pos, ko, etymology, example, exampleReading, exampleKo] of rows) {
+    required(text, reading, pos, ko);
+    if (!!example !== !!exampleKo) throw new Error('예문과 예문 뜻을 함께 입력하세요.');
+    const key = text.normalize('NFC').toLowerCase();
+    const group = groups.get(key) ?? { text, reading, pos, ko, etymology, examples: [] };
+    if (!groups.has(key)) groups.set(key, group);
+    const senseIndex = group.examples.length;
+    const exampleId = `${wordId(entry.id, label, text, 0)}:e${senseIndex + 1}`;
+    group.examples.push({
+      id: exampleId,
+      korean: ko,
+      audioStatus: 'pending',
+      ...(example && {
+        text: example,
+        ...(exampleReading && { reading: exampleReading }),
+        ko: exampleKo,
+      }),
+    });
+  }
+  return [...groups.values()].map((group, index) => {
+    const id = wordId(entry.id, label, group.text, index);
+    const senses = group.examples.map((item, senseIndex) => ({
+      id: `${id}:m${senseIndex + 1}`,
+      korean: item.korean,
+      partOfSpeech: group.pos,
+      reading: group.reading,
+      ...(group.etymology && { etymology: group.etymology }),
+      examples: item.text
+        ? [{ id: item.id, text: item.text, ...(item.reading && { reading: item.reading }), ko: item.ko, audioStatus: item.audioStatus }]
+        : [],
+    }));
+    const primary = senses[0];
+    const example = primary?.examples[0];
+    return {
+      schemaVersion: 2,
+      id,
+      text: group.text,
+      reading: group.reading,
+      pos: group.pos,
+      ko: primary?.korean ?? group.ko,
+      etymology: group.etymology,
+      example: example?.text ?? '',
+      exampleReading: example?.reading,
+      exampleKo: example?.ko ?? '',
+      senses,
+      sources: [{ lessonId: entry.id, volume: entry.volume, lessonNo: entry.number }],
+      audioStatus: 'pending',
+      status: example ? 'approved' : 'draft',
+    };
+  });
+}
+
 export function parseLesson(source, entry) {
   const [heading, ...parts] = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim().split(/^## (?!#)/m);
   const title = /^# ([^|\n]+)\|([^|\n]+)$/.exec(heading.trim());
@@ -64,12 +153,7 @@ export function parseLesson(source, entry) {
     required(speaker, text, ko);
     return { speaker, text, reading, ko };
   });
-  const wordRows = (data, label) => table(data, ['단어', '발음', '품사', '뜻', '예문', '예문 뜻'], label, entry.id)
-    .map(([text, reading, pos, ko, example, exampleKo]) => {
-      required(text, reading, pos, ko);
-      if (!!example !== !!exampleKo) throw new Error('예문과 예문 뜻을 함께 입력하세요.');
-      return { text, reading, pos, ko, example, exampleKo };
-    });
+  const wordRows = (data, label) => normalizeWords(wordTable(data, label, entry.id), label, entry);
   try {
     const groupParts = content.get('묶음 단어').split(/^### /m);
     const groupNames = new Set();

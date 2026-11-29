@@ -3,6 +3,7 @@
     "dev": "node scripts/build-content.mjs && vite",
     "build": "node scripts/build-content.mjs && tsc --noEmit && vite build",
     "verify:content": "node scripts/build-content.mjs --verify",
+    "verify:wordbook": "node scripts/verify-wordbook.mjs",
     "sync:curriculum": "node scripts/build-content.mjs --sync"
   },
   "dependencies": {

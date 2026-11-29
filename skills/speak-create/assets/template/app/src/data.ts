@@ -3,7 +3,31 @@ import { persist } from 'zustand/middleware';
 import { id as appName } from '../pwa.json';
 
 export type Line = { text: string; ko: string; reading?: string; speaker?: string };
-export type Word = Line & { pos: string; example: string; exampleKo: string };
+export type WordSource = { lessonId: string; volume: number; lessonNo: number };
+export type RelatedWord = { entryId: string; relation: string; note?: string };
+export type WordExample = { id: string; text: string; reading?: string; ko: string; audioStatus: "pending" | "ready" };
+export type WordSense = {
+  id: string;
+  korean: string;
+  partOfSpeech?: string;
+  reading?: string;
+  etymology?: string;
+  examples: WordExample[];
+};
+export type Word = Line & {
+  schemaVersion: 2;
+  id: string;
+  pos: string;
+  example: string;
+  exampleKo: string;
+  exampleReading?: string;
+  etymology?: string;
+  senses: WordSense[];
+  sources: WordSource[];
+  related?: RelatedWord[];
+  audioStatus: "pending" | "ready";
+  status: 'draft' | 'approved';
+};
 export type Entry = { id: string; title: string; volume: number; number: number; level: number };
 export type Lesson = Entry & {
   nativeTitle: string; situation: string; notes: string;

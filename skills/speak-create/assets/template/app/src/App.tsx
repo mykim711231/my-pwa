@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { downloadBackup, restoreBackup, useLearning, type Content, type Lesson, type Line, type Word } from './data';
+import { downloadBackup, restoreBackup, useLearning, type Content, type Lesson, type Line, type Word, type WordSense } from './data';
 import { speak, stopSpeech, usePlayback, voicesFor } from './speech';
 import { AutoUpdate, InstallCard, PendingUpdate, PwaSettings, ShareApp } from './pwa/settings';
 import { usePwaUpdateBlock } from './pwa/runtime';
@@ -139,6 +139,22 @@ function LessonBody({ lesson, locale }: { lesson: Lesson; locale: string }) {
   const store = useLearning();
   const [selected, setSelected] = useState<Word>();
   const dictionary = [...lesson.words, ...lesson.groups.flatMap((group) => group.words)];
+  const wordSenses = selected?.senses ?? [];
+  const renderSense = (sense: WordSense, first: boolean) => (
+    <section key={sense.id} className="stack">
+      {!first && <b>{sense.korean}</b>}
+      {first && <p>{sense.partOfSpeech ? `${sense.partOfSpeech} · ` : ''}{sense.korean}</p>}
+      {sense.etymology && <small>어원 · {sense.etymology}</small>}
+      {sense.examples.map((example) => (
+        <div key={example.id} className="stack">
+          <p lang={locale}>{example.text}</p>
+          {example.reading && <small>{example.reading}</small>}
+          <p>{example.ko}</p>
+          <button type="button" onClick={() => void speak(example.text, locale)}>예문 듣기</button>
+        </div>
+      ))}
+    </section>
+  );
   const lines = active === 'notes' ? [] : active === 'groups' ? lesson.groups.flatMap((group) => group.words) : lesson[active];
   const target = query.get('line');
   const current = player.position?.index;
@@ -193,9 +209,15 @@ function LessonBody({ lesson, locale }: { lesson: Lesson; locale: string }) {
         return <section key={group.name} className="stack"><h3>{group.name} ({group.words.length})</h3>{group.words.map((word, i) => row(word, offset + i))}</section>;
       })}</> : lines.map(row)}
     {selected && <Modal label="단어장" close={() => setSelected(undefined)}>
-      <h3 lang={locale}>{selected.text}</h3>{store.options.showReading && <p>{selected.reading}</p> }
-      <p>{selected.pos} · {selected.ko}</p><button type="button" onClick={() => void speak(selected.text, locale)}>단어 듣기</button>
-      {selected.example && <><p lang={locale}>{selected.example}</p><p>{selected.exampleKo}</p><button type="button" onClick={() => void speak(selected.example, locale)}>예문 듣기</button></>}
+      <h3 lang={locale}>{selected.text}</h3>{store.options.showReading && <p>{selected.reading}</p>}
+      <button type="button" onClick={() => void speak(selected.text, locale)}>단어 듣기</button>
+      {wordSenses.length > 0 ? renderSense(wordSenses[0], true) : <p>{selected.pos} · {selected.ko}</p>}
+      {wordSenses.length > 1 && <details>
+        <summary>다른 뜻 {wordSenses.length - 1}개</summary>
+        {wordSenses.slice(1).map((sense) => renderSense(sense, false))}
+      </details>}
+      {selected.related?.length ? <details><summary>관련 어휘</summary>{selected.related.map((item) => <p key={item.entryId}>{item.entryId} · {item.relation}</p>)}</details> : null}
+      <Link to={`/lesson/${selected.sources[0].lessonId}`}>출처 · {selected.sources[0].volume}권 {selected.sources[0].lessonNo}과</Link>
     </Modal>}
   </>;
 }
