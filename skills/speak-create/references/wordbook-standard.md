@@ -36,7 +36,6 @@ type WordEntry = {
   senses: Sense[];                // 1개 이상
   related?: RelatedRef[];         // 선택
   sources: SourceRef[];           // 교재 과 + Doc/Dictionary 참조
-  status: 'draft' | 'approved';
 };
 
 type Sense = {
@@ -54,9 +53,8 @@ type Sense = {
 - 공개 뜻: 한글 뜻 1개 이상 필수
 - 예문은 데이터·화면에서 다루지 않는다.
 - 음성 생성은 콘텐츠 전문가 검증이 끝난 뒤 마지막에 수행한다.
-- 단어 음성이 없는 항목은 `draft`이며 공개하지 않는다.
+- 단어 음성이 없는 항목은 공개하지 않는다.
 - 출처 없는 뜻·어원을 추정 생성하지 않는다.
-- AI 초안은 사람 전문가 승인 전 `approved`로 바꾸지 않는다.
 
 ## 앱별 범위
 
@@ -75,7 +73,6 @@ type Sense = {
 - `Doc/Dictionary/dict-*.md` 파서와 빌드 변환
 - 단어 필수 음성의 실제 생성·검증
 - `related`
-- `draft`/`approved` 공개 게이트의 강제
 - 음성 누락 검증
 - 편집 후에도 안정적인 authored ID (현재 ID는 표제어에서 파생됨)
 
@@ -88,6 +85,6 @@ type Sense = {
 - `assets/template/app/src/App.tsx`: 표준 단어장 UI (예문 표시 없음)
 - `assets/template/app/scripts/build-content.mjs`: 표준 JSON 생성
 - `package.speak.json`: `verify:wordbook` 검증
-- 음성 생성·검증 경로 또는 명시적인 `draft` 처리
+- 음성 생성·검증 경로
 
 이 조건 전에는 생성된 앱이 표준을 만족한다고 보고하지 않는다.
