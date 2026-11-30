@@ -44,8 +44,8 @@ export function rankVoices(locale: string): SpeechSynthesisVoice[] {
     });
 }
 
-export function recommendVoices(locale: string): SpeechSynthesisVoice[] {
-  const ranked = rankVoices(locale);
+export function recommendVoices(locale: string, online: boolean = typeof navigator === 'undefined' ? true : navigator.onLine): SpeechSynthesisVoice[] {
+  const ranked = rankVoices(locale).filter((voice) => online || voice.localService);
   const high = ranked.filter((voice) => voiceScore(voice) >= 80);
   return (high.length ? high : ranked).slice(0, 3);
 }
