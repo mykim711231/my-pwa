@@ -55,13 +55,23 @@ export function voiceLabel(voice: SpeechSynthesisVoice): string {
   return `${voice.name} · ${voice.localService ? '기기' : '온라인'}${quality}`;
 }
 
+/** 저장된 voiceURI가 OS 업데이트로 바뀌어도 이름으로 다시 찾는다. */
+export function findVoice(choices: SpeechSynthesisVoice[], uri: string): SpeechSynthesisVoice | undefined {
+  if (!uri) return undefined;
+  const exact = choices.find((voice) => voice.voiceURI === uri);
+  if (exact) return exact;
+  const target = uri.toLowerCase();
+  return choices.find((voice) => voice.name.length >= 2 && target.includes(voice.name.toLowerCase()));
+}
+
 export function speak(text: string, locale: string, korean = false): Promise<boolean> {
   stopSpeech();
   if (document.hidden || !window.speechSynthesis || !text.trim()) return Promise.resolve(false);
   const settings = useLearning.getState().options;
   const choices = voicesFor(locale).filter((voice) => navigator.onLine || voice.localService);
   const ranked = [...choices].sort((a, b) => voiceScore(b) - voiceScore(a));
-  const choice = choices.find((voice) => voice.voiceURI === (korean ? settings.koreanVoice : settings.nativeVoice))
+  const wanted = korean ? settings.koreanVoice : settings.nativeVoice;
+  const choice = findVoice(choices, wanted)
     ?? ranked.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase() && voice.localService)
     ?? ranked.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase()) ?? ranked[0];
   if (korean && !choice) return Promise.resolve(false);
