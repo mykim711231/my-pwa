@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { downloadBackup, restoreBackup, useLearning, type Content, type Lesson, type Line, type Word, type WordSense } from './data';
-import { speak, stopSpeech, usePlayback, voicesFor } from './speech';
+import { recommendVoices, speak, stopSpeech, usePlayback, voiceLabel, voicesFor } from './speech';
 import { AutoUpdate, InstallCard, PendingUpdate, PwaSettings, ShareApp } from './pwa/settings';
 import { usePwaUpdateBlock } from './pwa/runtime';
 import { Study, Listening, Mastery, Practice, Review, Flashcards } from './study';
@@ -225,6 +225,8 @@ function LessonBody({ lesson, locale }: { lesson: Lesson; locale: string }) {
 function Settings({ content }: { content: Content }) {
   const { options, option } = useLearning();
   const [revision, setRevision] = useState(0);
+  const [showAllNative, setShowAllNative] = useState(false);
+  const [showAllKorean, setShowAllKorean] = useState(false);
   const [notice, setNotice] = useState('');
   const [restoring, setRestoring] = useState(false);
   usePwaUpdateBlock(restoring);
@@ -240,14 +242,21 @@ function Settings({ content }: { content: Content }) {
     const locale = korean ? 'ko-KR' : content.course.locale;
     const sample = korean ? Object.values(content.lessons)[0].basic[0].ko : Object.values(content.lessons)[0].basic[0].text;
     const name = korean ? '한국어' : content.course.language;
+    const showAll = korean ? showAllKorean : showAllNative;
+    const setShowAll = korean ? setShowAllKorean : setShowAllNative;
+    const recommended = recommendVoices(locale);
     return <>
       <label>{name} 속도 · {options[rate].toFixed(2)}×
         <input aria-label={`${name} 속도`} type="range" min="0.6" max="1.4" step="0.05" value={options[rate]}
           onChange={(event) => { stopSpeech(); option(rate, event.currentTarget.valueAsNumber); }} />
       </label>
       <label>{name} 음성<select key={revision} value={options[picker]} onChange={(event) => { stopSpeech(); option(picker, event.currentTarget.value); }}>
-        <option value="">자동</option>{voiceList(locale).map((item) => <option key={item.voiceURI} value={item.voiceURI}>{item.name} · {item.localService ? '기기' : '온라인'}</option>)}
+        <option value="">자동 (추천 음성)</option>
+        {recommended.map((item) => <option key={`rec-${item.voiceURI}`} value={item.voiceURI}>{voiceLabel(item)}</option>)}
+        {showAll && voiceList(locale).map((item) => <option key={`all-${item.voiceURI}`} value={item.voiceURI}>{voiceLabel(item)}</option>)}
       </select></label>
+      <button type="button" onClick={() => setShowAll(!showAll)}>{showAll ? '추천 음성만 보기' : '전체 음성 보기'}</button>
+      {recommended.length === 0 && <p>기기 설정에서 {name} 음성을 설치하면 더 자연스럽게 들려요.</p>}
       <button type="button" onClick={async () => { setNotice(await speak(sample, locale, korean) ? '' : '선택한 음성을 재생하지 못했어요.'); }}>{name} 미리 듣기</button>
     </>;
   };

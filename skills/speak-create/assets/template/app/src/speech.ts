@@ -9,14 +9,61 @@ export function voicesFor(locale: string) {
   return window.speechSynthesis?.getVoices().filter((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === locale.toLowerCase().split('-')[0]) ?? [];
 }
 
+const NOVELTY = new Set(['Bubbles', 'Cellos', 'Wobble', 'Fred', 'Jester', 'Junior', 'Kathy', 'Zarvox', 'Whisper']);
+const PREFERRED: Record<string, string[]> = {
+  ko: ['Yuna', 'SunHi', 'Google 한국의'],
+  zh: ['Tingting', 'Xiaoxiao', 'Google 普通话'],
+  ja: ['Kyoko', 'Nanami', 'Google 日本語'],
+  en: ['Ava', 'Aria', 'Samantha', 'Google US English'],
+};
+
+export function voiceScore(voice: SpeechSynthesisVoice): number {
+  const name = voice.name || '';
+  if (/Online\s*\(Natural\)/i.test(name)) return 100;
+  if (/^Google[\s-]/i.test(name)) return voice.localService === false ? 90 : 70;
+  if (/Premium/i.test(name)) return 85;
+  if (/Enhanced/i.test(name)) return 80;
+  if (/Samsung/i.test(name)) return 50;
+  if (voice.localService === false) return 60;
+  return 30;
+}
+
+export function rankVoices(locale: string): SpeechSynthesisVoice[] {
+  const prefix = locale.toLowerCase().slice(0, 2);
+  return voicesFor(locale)
+    .filter((voice) => !NOVELTY.has(voice.name))
+    .sort((a, b) => {
+      const diff = voiceScore(b) - voiceScore(a);
+      if (diff) return diff;
+      const list = PREFERRED[prefix] ?? [];
+      const rank = (name: string) => {
+        const index = list.findIndex((item) => name === item || name.startsWith(item));
+        return index === -1 ? 999 : index;
+      };
+      return rank(a.name) - rank(b.name) || a.name.localeCompare(b.name);
+    });
+}
+
+export function recommendVoices(locale: string): SpeechSynthesisVoice[] {
+  const ranked = rankVoices(locale);
+  const high = ranked.filter((voice) => voiceScore(voice) >= 80);
+  return (high.length ? high : ranked).slice(0, 3);
+}
+
+export function voiceLabel(voice: SpeechSynthesisVoice): string {
+  const quality = voiceScore(voice) >= 80 ? ' · 고음질' : '';
+  return `${voice.name} · ${voice.localService ? '기기' : '온라인'}${quality}`;
+}
+
 export function speak(text: string, locale: string, korean = false): Promise<boolean> {
   stopSpeech();
   if (document.hidden || !window.speechSynthesis || !text.trim()) return Promise.resolve(false);
   const settings = useLearning.getState().options;
   const choices = voicesFor(locale).filter((voice) => navigator.onLine || voice.localService);
+  const ranked = [...choices].sort((a, b) => voiceScore(b) - voiceScore(a));
   const choice = choices.find((voice) => voice.voiceURI === (korean ? settings.koreanVoice : settings.nativeVoice))
-    ?? choices.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase() && voice.localService)
-    ?? choices.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase()) ?? choices[0];
+    ?? ranked.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase() && voice.localService)
+    ?? ranked.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase()) ?? ranked[0];
   if (korean && !choice) return Promise.resolve(false);
   return new Promise((resolve) => {
     const phrase = new SpeechSynthesisUtterance(text);
