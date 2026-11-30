@@ -5,54 +5,28 @@ import { onPlaybackExit, playbackDelay } from './playbackLifecycle';
 let cancelSpeech: (() => void) | undefined;
 export function stopSpeech() { cancelSpeech?.(); window.speechSynthesis?.cancel(); }
 onPlaybackExit(stopSpeech, false);
-export function voicesFor(locale: string) {
-  return window.speechSynthesis?.getVoices().filter((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === locale.toLowerCase().split('-')[0]) ?? [];
-}
-
-const NOVELTY = new Set(['Bubbles', 'Cellos', 'Wobble', 'Fred', 'Jester', 'Junior', 'Kathy', 'Zarvox', 'Whisper']);
-const PREFERRED: Record<string, string[]> = {
-  ko: ['Yuna', 'SunHi', 'Google 한국의'],
-  zh: ['Tingting', 'Xiaoxiao', 'Google 普通话'],
-  ja: ['Kyoko', 'Nanami', 'Google 日本語'],
-  en: ['Ava', 'Aria', 'Samantha', 'Google US English'],
+const LOCALE_PATTERNS: Record<string, RegExp> = {
+  zh: /^zh$|^zh[-_](cn|sg|hans)([-_].*)?$/,
+  en: /^en$|^en[-_]us([-_].*)?$/,
+  ja: /^ja$|^ja[-_]jp([-_].*)?$/,
+  ko: /^ko$|^ko[-_]kr([-_].*)?$/,
 };
 
-export function voiceScore(voice: SpeechSynthesisVoice): number {
-  const name = voice.name || '';
-  if (/Online\s*\(Natural\)/i.test(name)) return 100;
-  if (/^Google[\s-]/i.test(name)) return voice.localService === false ? 90 : 70;
-  if (/Premium/i.test(name)) return 85;
-  if (/Enhanced/i.test(name)) return 80;
-  if (/Samsung/i.test(name)) return 50;
-  if (voice.localService === false) return 60;
-  return 30;
-}
-
-export function rankVoices(locale: string): SpeechSynthesisVoice[] {
+/** 학습 대상 언어만 남긴다. 중국어는 북경어, 영어는 미국 영어. */
+export function voicesFor(locale: string) {
   const prefix = locale.toLowerCase().slice(0, 2);
-  return voicesFor(locale)
-    .filter((voice) => !NOVELTY.has(voice.name))
-    .sort((a, b) => {
-      const diff = voiceScore(b) - voiceScore(a);
-      if (diff) return diff;
-      const list = PREFERRED[prefix] ?? [];
-      const rank = (name: string) => {
-        const index = list.findIndex((item) => name === item || name.startsWith(item));
-        return index === -1 ? 999 : index;
-      };
-      return rank(a.name) - rank(b.name) || a.name.localeCompare(b.name);
-    });
-}
-
-export function recommendVoices(locale: string, online: boolean = typeof navigator === 'undefined' ? true : navigator.onLine): SpeechSynthesisVoice[] {
-  const ranked = rankVoices(locale).filter((voice) => online || voice.localService);
-  const high = ranked.filter((voice) => voiceScore(voice) >= 80);
-  return (high.length ? high : ranked).slice(0, 3);
+  const pattern = LOCALE_PATTERNS[prefix];
+  return window.speechSynthesis?.getVoices()
+    .filter((voice) => {
+      const lang = voice.lang.toLowerCase().replace('_', '-');
+      if (!lang.startsWith(prefix)) return false;
+      return pattern ? pattern.test(lang) : true;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name)) ?? [];
 }
 
 export function voiceLabel(voice: SpeechSynthesisVoice): string {
-  const quality = voiceScore(voice) >= 80 ? ' · 고음질' : '';
-  return `${voice.name} · ${voice.localService ? '기기' : '온라인'}${quality}`;
+  return `${voice.name} · ${voice.localService ? '기기' : '온라인'}`;
 }
 
 /** 저장된 voiceURI가 OS 업데이트로 바뀌어도 이름으로 다시 찾는다. */
@@ -69,12 +43,8 @@ export function speak(text: string, locale: string, korean = false): Promise<boo
   if (document.hidden || !window.speechSynthesis || !text.trim()) return Promise.resolve(false);
   const settings = useLearning.getState().options;
   const choices = voicesFor(locale).filter((voice) => navigator.onLine || voice.localService);
-  const ranked = [...choices].sort((a, b) => voiceScore(b) - voiceScore(a));
   const wanted = korean ? settings.koreanVoice : settings.nativeVoice;
-  const choice = findVoice(choices, wanted)
-    ?? ranked.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase() && voice.localService)
-    ?? ranked.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase()) ?? ranked[0];
-  if (korean && !choice) return Promise.resolve(false);
+  const choice = findVoice(choices, wanted) ?? choices[0];
   return new Promise((resolve) => {
     const phrase = new SpeechSynthesisUtterance(text);
     phrase.lang = choice?.lang || locale;
