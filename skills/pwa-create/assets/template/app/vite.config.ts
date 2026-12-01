@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const { id, name, description, color, basePath: base } = JSON.parse(readFileSync(new URL('./pwa.json', import.meta.url), 'utf8'));
+const { id, name, description, color, basePath: base, offlineFiles = [] } = JSON.parse(readFileSync(new URL('./pwa.json', import.meta.url), 'utf8'));
 export default defineConfig({
   base,
   plugins: [
@@ -11,7 +11,7 @@ export default defineConfig({
       name: 'pwa-page-metadata',
       transformIndexHtml(html: string) {
         const title = name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-        return html.replace('__APP_COLOR__', color).replace('__APP_TITLE__', () => title);
+        return html.replaceAll('__APP_COLOR__', color).replace('__APP_TITLE__', () => title);
       },
     },
     react(),
@@ -28,13 +28,30 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,json,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,webmanifest}', ...offlineFiles],
         cacheId: `${id}-${base}`,
         inlineWorkboxRuntime: true,
         skipWaiting: false,
         navigateFallback: 'index.html', clientsClaim: true,
         // Hash routing only needs this app's entry path. A root app can share its host with other apps.
         navigateFallbackAllowlist: [new RegExp('^' + base + '(?:index\\.html)?(?:\\?.*)?$')],
+        runtimeCaching: [
+          {
+            urlPattern: /\/data\/[^/]+\.json$/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: `${id}-data`, expiration: { maxEntries: 100 } },
+          },
+          {
+            urlPattern: /\/tts\/[^/]+\.mp3$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: `${id}-tts-audio`,
+              rangeRequests: true,
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 1200 },
+            },
+          },
+        ],
       },
     }),
   ],

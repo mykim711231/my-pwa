@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { curriculum, parseLesson, validateCourse } from './content.mjs';
 
@@ -26,8 +26,23 @@ else if (readFileSync(curriculumPath, 'utf8').replace(/\r\n/g, '\n') !== expecte
   throw new Error('편성표와 교재 원고가 다릅니다. npm run sync:curriculum을 실행하세요.');
 }
 if (!process.argv.includes('--verify')) {
-  const target = join(root, 'app', 'public', 'data', 'course.json');
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, JSON.stringify({ course, entries: [...entries.values()], lessons }));
+  const folder = join(root, 'app', 'public', 'data');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'course.json'), JSON.stringify({
+    course,
+    entries: [...entries.values()],
+    available: Object.keys(lessons),
+  }));
+  const byVolume = new Map();
+  for (const [id, lesson] of Object.entries(lessons)) {
+    const volume = entries.get(id).volume;
+    if (!byVolume.has(volume)) byVolume.set(volume, {});
+    byVolume.get(volume)[id] = lesson;
+  }
+  for (const [volume, rows] of byVolume) writeFileSync(join(folder, `lessons-vol${volume}.json`), JSON.stringify(rows));
+  for (const name of readdirSync(folder)) {
+    const match = /^lessons-vol(\d+)\.json$/.exec(name);
+    if (match && !byVolume.has(Number(match[1]))) unlinkSync(join(folder, name));
+  }
 }
 console.log(`교재 ${Object.keys(lessons).length}과 확인 · 편성 ${entries.size}과`);

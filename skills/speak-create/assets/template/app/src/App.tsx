@@ -1,10 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { downloadBackup, restoreBackup, useLearning, type Content, type Lesson, type Line, type Word, type WordSense } from './data';
+import { downloadBackup, loadAllLessons, loadLesson, restoreBackup, useLearning, type Content, type Lesson, type Line, type Word, type WordSense } from './data';
 import { speak, stopSpeech, usePlayback, voiceLabel, voicesFor } from './speech';
-import { AutoUpdate, InstallCard, PendingUpdate, PwaSettings, ShareApp } from './pwa/settings';
+import { AutoUpdate, InstallCard, PendingUpdate, PwaSettings, ShareApp, StartupUpdate } from './pwa/settings';
 import { usePwaUpdateBlock } from './pwa/runtime';
-import { Study, Listening, Mastery, Practice, Review, Flashcards } from './study';
+
+const Study = lazy(() => import('./study').then((module) => ({ default: module.Study })));
+const Listening = lazy(() => import('./study').then((module) => ({ default: module.Listening })));
+const Mastery = lazy(() => import('./study').then((module) => ({ default: module.Mastery })));
+const Practice = lazy(() => import('./study').then((module) => ({ default: module.Practice })));
+const Review = lazy(() => import('./study').then((module) => ({ default: module.Review })));
+const Flashcards = lazy(() => import('./study').then((module) => ({ default: module.Flashcards })));
 
 const nav = [['/', '홈'], ['/path', '경로'], ['/search', '검색'], ['/study', '학습'], ['/settings', '설정']];
 const labels = { basic: '기본 대화', applied: '응용 대화', phrases: '핵심 문장', words: '주요 단어', groups: '묶음 단어', notes: '회화 노트' } as const;
@@ -17,24 +23,27 @@ export default function App({ content }: { content: Content }) {
   const safeToUpdate = ['/', '/settings', '/path'].includes(pathname);
   return <>
     <AutoUpdate when={safeToUpdate} />
+    <StartupUpdate />
     <header className="top"><Link to="/">{content.course.name}</Link><Link to="/settings">설정</Link></header>
     <main className="stack">
       {!safeToUpdate && <PendingUpdate onSafeScreen={false} />}
-      <Routes>
-        <Route path="/" element={<Home content={content} />} />
-        <Route path="/path" element={<Path content={content} />} />
-        <Route path="/search" element={<Search content={content} />} />
-        <Route path="/lesson/:id" element={<LessonPage content={content} />} />
-        <Route path="/study" element={<Study content={content} />} />
-        <Route path="/study/daily" element={<Listening content={content} daily />} />
-        <Route path="/study/passive" element={<Listening content={content} />} />
-        <Route path="/study/mastery" element={<Mastery content={content} />} />
-        <Route path="/study/practice" element={<Practice content={content} />} />
-        <Route path="/study/review" element={<Review content={content} />} />
-        <Route path="/study/cards" element={<Flashcards content={content} />} />
-        <Route path="/settings" element={<Settings content={content} />} />
-        <Route path="*" element={<Link to="/">홈으로</Link>} />
-      </Routes>
+      <Suspense fallback={<p className="card">불러오는 중…</p>}>
+        <Routes>
+          <Route path="/" element={<Home content={content} />} />
+          <Route path="/path" element={<Path content={content} />} />
+          <Route path="/search" element={<Search content={content} />} />
+          <Route path="/lesson/:id" element={<LessonPage content={content} />} />
+          <Route path="/study" element={<Study content={content} />} />
+          <Route path="/study/daily" element={<Listening content={content} daily />} />
+          <Route path="/study/passive" element={<Listening content={content} />} />
+          <Route path="/study/mastery" element={<Mastery content={content} />} />
+          <Route path="/study/practice" element={<Practice content={content} />} />
+          <Route path="/study/review" element={<Review content={content} />} />
+          <Route path="/study/cards" element={<Flashcards content={content} />} />
+          <Route path="/settings" element={<Settings content={content} />} />
+          <Route path="*" element={<Link to="/">홈으로</Link>} />
+        </Routes>
+      </Suspense>
     </main>
     <nav className="bottom" aria-label="하단 메뉴">{nav.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}</nav>
   </>;
@@ -54,21 +63,23 @@ function Modal({ label, close, children }: { label: string; close: () => void; c
 }
 
 function Home({ content }: { content: Content }) {
-  const { course, lessons } = content;
+  const { course } = content;
   const { last, completed } = useLearning();
-  const next = lessons[last] ?? Object.values(lessons)[0];
+  const available = content.entries.filter((entry) => content.available.includes(entry.id));
+  const next = available.find((entry) => entry.id === last) ?? available[0];
+  const done = available.filter((entry) => completed.includes(entry.id)).length;
   return <>
     <section className="hero stack">
       <h1>대화로 배우는 {course.language}</h1>
       <div className="buttons">
-        <Link className="button" to={`/lesson/${next.id}`}>이어서 학습</Link>
+        <Link className="button" to={next ? `/lesson/${next.id}` : '/path'}>이어서 학습</Link>
         <Link className="button" to="/path">학습 경로</Link>
         <ShareApp />
       </div>
     </section>
-    <Link className="card block" to={`/study/daily?id=${next.id}`}><b>오늘의 10분 데일리</b><p>{title(next)}</p></Link>
-    <section className="card stack"><h2>학습 진도</h2><p>{completed.length}/{Object.keys(lessons).length}과 완료</p>
-      <progress value={completed.length} max={Object.keys(lessons).length} aria-label="학습 진도" /></section>
+    <Link className="card block" to={next ? `/study/daily?id=${next.id}` : '/study'}><b>오늘의 10분 데일리</b><p>{next ? title(next) : '교재를 준비 중이에요.'}</p></Link>
+    <section className="card stack"><h2>학습 진도</h2><p>{done}/{available.length}과 완료</p>
+      <progress value={done} max={available.length || 1} aria-label="학습 진도" /></section>
     <PendingUpdate />
     <InstallCard />
   </>;
@@ -82,7 +93,7 @@ function Path({ content }: { content: Content }) {
   const book = books.find((item) => item.number === Number(query.get('volume'))) ?? books[0];
   const entries = content.entries.filter((entry) => entry.volume === book.number);
   const { completed, complete } = useLearning();
-  const available = entries.filter((entry) => content.lessons[entry.id]);
+  const available = entries.filter((entry) => content.available.includes(entry.id));
   return <>
     <h1>학습 경로</h1>
     <div className="grid" aria-label="레벨 선택">{levels.map((value) => <button key={value} type="button" aria-pressed={level === value}
@@ -90,7 +101,7 @@ function Path({ content }: { content: Content }) {
     <div className="grid" aria-label="권 선택">{books.map((item) => <button key={item.number} type="button" aria-pressed={book.number === item.number}
       onClick={() => setQuery({ level: String(level), volume: String(item.number) })}>{item.number}권 · {item.title}</button>)}</div>
     <p className="card">{available.filter((entry) => completed.includes(entry.id)).length}/{available.length}과 완료 · 편성 {entries.length}과</p>
-    <ul className="stack plain">{entries.map((entry) => <li className="card row" key={entry.id}>{content.lessons[entry.id] ? <>
+    <ul className="stack plain">{entries.map((entry) => <li className="card row" key={entry.id}>{content.available.includes(entry.id) ? <>
       <Link to={`/lesson/${entry.id}`}>{title(entry)}</Link>
       <button type="button" aria-label={`${entry.title} 완료 표시`} aria-pressed={completed.includes(entry.id)} onClick={() => complete(entry.id)}>✓</button>
     </> : <><span>{title(entry)}</span><small>원고 준비 중</small></>}</li>)}</ul>
@@ -99,15 +110,24 @@ function Path({ content }: { content: Content }) {
 
 function Search({ content }: { content: Content }) {
   const [query, setQuery] = useState('');
+  const [lessons, setLessons] = useState<Record<string, Lesson>>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void loadAllLessons().then((rows) => { if (active) setLessons(rows); }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, []);
   const needle = query.trim().toLocaleLowerCase();
-  const results = useMemo(() => needle ? Object.values(content.lessons).flatMap((lesson) =>
+  const results = useMemo(() => !needle || !lessons ? [] : Object.values(lessons).flatMap((lesson) =>
     (['basic', 'applied', 'phrases', 'words', 'groups'] as const).flatMap((tab) => {
       const rows = tab === 'groups' ? lesson.groups.flatMap((group) => group.words) : lesson[tab];
       return rows.flatMap((line, index) => [line.text, line.ko, line.reading, lesson.title].some((text) => text?.toLocaleLowerCase().includes(needle))
         ? [{ lesson, tab, index, line }] : []);
-    })).slice(0, 60) : [], [content, needle]);
+    })).slice(0, 60), [lessons, needle]);
   return <><h1>표현 검색</h1><label>찾을 표현<input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
-    {needle && !results.length && <p>검색 결과가 없어요.</p>}
+    {!lessons && !failed && <p>검색할 교재를 불러오는 중…</p>}
+    {failed && <p role="alert">교재를 불러오지 못했어요.</p>}
+    {needle && lessons && !results.length && <p>검색 결과가 없어요.</p>}
     <ul className="stack plain">{results.map(({ lesson, tab, index, line }) => <li className="card" key={`${lesson.id}-${tab}-${index}`}>
       <Link to={`/lesson/${lesson.id}?tab=${tab}&line=${index}`}><b>{line.text}</b><p>{line.ko}</p><small>{lesson.title} · {labels[tab]}</small></Link>
     </li>)}</ul></>;
@@ -128,8 +148,22 @@ function WordText({ text, words, locale, select }: { text: string; words: Word[]
 
 function LessonPage({ content }: { content: Content }) {
   const { id = '' } = useParams();
-  const lesson = content.lessons[id];
-  return lesson ? <LessonBody key={id} lesson={lesson} locale={content.course.locale} /> : <><h1>과를 찾을 수 없어요.</h1><Link to="/path">학습 경로로</Link></>;
+  const [lesson, setLesson] = useState<Lesson>();
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setLesson(undefined);
+    setMissing(false);
+    void loadLesson(id).then((row) => {
+      if (!active) return;
+      if (row) setLesson(row);
+      else setMissing(true);
+    }).catch(() => { if (active) setMissing(true); });
+    return () => { active = false; };
+  }, [id]);
+  if (missing) return <><h1>과를 찾을 수 없어요.</h1><Link to="/path">학습 경로로</Link></>;
+  if (!lesson) return <p>교재를 불러오는 중…</p>;
+  return <LessonBody key={id} lesson={lesson} locale={content.course.locale} />;
 }
 
 function LessonBody({ lesson, locale }: { lesson: Lesson; locale: string }) {
@@ -227,18 +261,27 @@ function Settings({ content }: { content: Content }) {
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
   const [restoring, setRestoring] = useState(false);
+  const [sampleLesson, setSampleLesson] = useState<Lesson>();
   usePwaUpdateBlock(restoring);
   useEffect(() => {
     const changed = () => setRevision((count) => count + 1);
     window.speechSynthesis?.addEventListener('voiceschanged', changed);
     return () => { window.speechSynthesis?.removeEventListener('voiceschanged', changed); stopSpeech(); };
   }, []);
+  useEffect(() => {
+    const id = content.available[0];
+    if (!id) return;
+    let active = true;
+    void loadLesson(id).then((row) => { if (active) setSampleLesson(row); });
+    return () => { active = false; };
+  }, [content]);
   const voiceList = (locale: string) => voicesFor(locale);
   const voice = (korean: boolean) => {
     const rate = korean ? 'koreanRate' : 'nativeRate';
     const picker = korean ? 'koreanVoice' : 'nativeVoice';
     const locale = korean ? 'ko-KR' : content.course.locale;
-    const sample = korean ? Object.values(content.lessons)[0].basic[0].ko : Object.values(content.lessons)[0].basic[0].text;
+    const first = sampleLesson?.basic[0];
+    const sample = korean ? first?.ko ?? '' : first?.text ?? '';
     const name = korean ? '한국어' : content.course.language;
     return <>
       <label>{name} 속도 · {options[rate].toFixed(2)}×
@@ -250,7 +293,7 @@ function Settings({ content }: { content: Content }) {
         {voiceList(locale).map((item) => <option key={item.voiceURI} value={item.voiceURI}>{voiceLabel(item)}</option>)}
       </select></label>
       {voiceList(locale).length === 0 && <p>기기 설정에서 {name} 음성을 설치해 주세요.</p>}
-      <button type="button" onClick={async () => { setNotice(await speak(sample, locale, korean) ? '' : '선택한 음성을 재생하지 못했어요.'); }}>{name} 미리 듣기</button>
+      <button type="button" disabled={!sample} onClick={async () => { setNotice(await speak(sample, locale, korean) ? '' : '선택한 음성을 재생하지 못했어요.'); }}>{name} 미리 듣기</button>
     </>;
   };
   return <>

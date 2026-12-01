@@ -1,21 +1,41 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onPlaybackExit } from './playbackLifecycle';
 import { Link, useSearchParams } from 'react-router-dom';
-import { TARGETS, targetLines, useLearning, type Content, type Lesson, type Line, type Target } from './data';
+import { TARGETS, targetLines, useLearning, loadLesson, type Content, type Lesson, type Line, type Target } from './data';
 import { speak, stopSpeech, usePlayback, type Pass } from './speech';
 
 function useLesson(content: Content) {
   const [query, setQuery] = useSearchParams();
   const last = useLearning((state) => state.last);
-  const id = query.get('id') ?? last;
-  const lesson = content.lessons[id] ?? Object.values(content.lessons)[0];
-  return { lesson, select: (next: string) => setQuery({ id: next }) };
+  const id = query.get('id') ?? last ?? content.available[0] ?? '';
+  const [lesson, setLesson] = useState<Lesson>();
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (!id) {
+      setMissing(true);
+      return;
+    }
+    let active = true;
+    setLesson(undefined);
+    setMissing(false);
+    void loadLesson(id).then((row) => {
+      if (!active) return;
+      if (row) setLesson(row);
+      else setMissing(true);
+    }).catch(() => { if (active) setMissing(true); });
+    return () => { active = false; };
+  }, [id]);
+  return { id, lesson, missing, select: (next: string) => setQuery({ id: next }) };
 }
 
-function LessonSelect({ content, lesson, select }: { content: Content; lesson: Lesson; select: (id: string) => void }) {
-  return <label>과 선택<select value={lesson.id} onChange={(event) => select(event.currentTarget.value)}>
-    {Object.values(content.lessons).map((item) => <option value={item.id} key={item.id}>{item.volume}권 {item.number}과 · {item.title}</option>)}
+function LessonSelect({ content, id, select }: { content: Content; id: string; select: (id: string) => void }) {
+  return <label>과 선택<select value={id} onChange={(event) => select(event.currentTarget.value)}>
+    {content.entries.filter((entry) => content.available.includes(entry.id)).map((entry) => <option value={entry.id} key={entry.id}>{entry.volume}권 {entry.number}과 · {entry.title}</option>)}
   </select></label>;
+}
+
+function LessonState({ missing }: { missing: boolean }) {
+  return <p role="status">{missing ? '교재를 불러오지 못했어요.' : '교재를 불러오는 중…'}</p>;
 }
 
 function TargetSelect({ value, change }: { value: Target; change: (target: Target) => void }) {
@@ -30,8 +50,9 @@ const modes = [
 
 export function Study({ content }: { content: Content }) {
   const selection = useLesson(content);
-  return <><h1>학습</h1><LessonSelect content={content} {...selection} />
-    <div className="stack">{modes.map(([to, label]) => <Link className="card block" to={`/study/${to}?id=${selection.lesson.id}`} key={to}>{label}</Link>)}</div></>;
+  return <><h1>학습</h1><LessonSelect content={content} id={selection.id} select={selection.select} />
+    {selection.lesson ? <div className="stack">{modes.map(([to, label]) => <Link className="card block" to={`/study/${to}?id=${selection.id}`} key={to}>{label}</Link>)}</div>
+      : <LessonState missing={selection.missing} />}</>;
 }
 
 const dailyPasses: { end: number; label: string; pass: Pass }[] = [
@@ -46,9 +67,10 @@ const timeText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seco
 
 export function Listening({ content, daily = false }: { content: Content; daily?: boolean }) {
   const selection = useLesson(content);
-  return <><Link to={`/study?id=${selection.lesson.id}`}>← 학습</Link><h1>{daily ? '10분 데일리' : '편하게 듣기'}</h1>
-    <LessonSelect content={content} {...selection} />
-    <ListeningSession key={`${daily}:${selection.lesson.id}`} lesson={selection.lesson} locale={content.course.locale} daily={daily} /></>;
+  return <><Link to={`/study?id=${selection.id}`}>← 학습</Link><h1>{daily ? '10분 데일리' : '편하게 듣기'}</h1>
+    <LessonSelect content={content} id={selection.id} select={selection.select} />
+    {selection.lesson ? <ListeningSession key={`${daily}:${selection.id}`} lesson={selection.lesson} locale={content.course.locale} daily={daily} />
+      : <LessonState missing={selection.missing} />}</>;
 }
 function ListeningSession({ lesson, locale, daily }: { lesson: Lesson; locale: string; daily: boolean }) {
   const [target, setTarget] = useState<Target>('basic');
@@ -117,9 +139,10 @@ function ListeningSession({ lesson, locale, daily }: { lesson: Lesson; locale: s
 const masterySteps = ['듣고 이해', '보고 떠올리기', '따라 말하기'];
 export function Mastery({ content }: { content: Content }) {
   const selection = useLesson(content);
-  return <><Link to={`/study?id=${selection.lesson.id}`}>← 학습</Link><h1>심화 학습</h1>
-    <LessonSelect content={content} {...selection} />
-    <MasterySession key={selection.lesson.id} lesson={selection.lesson} locale={content.course.locale} /></>;
+  return <><Link to={`/study?id=${selection.id}`}>← 학습</Link><h1>심화 학습</h1>
+    <LessonSelect content={content} id={selection.id} select={selection.select} />
+    {selection.lesson ? <MasterySession key={selection.id} lesson={selection.lesson} locale={content.course.locale} />
+      : <LessonState missing={selection.missing} />}</>;
 }
 function MasterySession({ lesson, locale }: { lesson: Lesson; locale: string }) {
   const [target, setTarget] = useState<Target>('basic');
@@ -167,10 +190,10 @@ function MasterySession({ lesson, locale }: { lesson: Lesson; locale: string }) 
 export function Practice({ content }: { content: Content }) {
   const selection = useLesson(content);
   const { lesson } = selection;
-  useEffect(() => () => stopSpeech(), [lesson.id]);
-  return <><Link to={`/study?id=${lesson.id}`}>← 학습</Link><h1>복습 · 듣고 답하기</h1>
-    <LessonSelect content={content} {...selection} />
-    <section className="stack" key={lesson.id}>
+  useEffect(() => () => stopSpeech(), [selection.id]);
+  return <><Link to={`/study?id=${selection.id}`}>← 학습</Link><h1>복습 · 듣고 답하기</h1>
+    <LessonSelect content={content} id={selection.id} select={selection.select} />
+    {lesson ? <section className="stack" key={lesson.id}>
       <h2>복습</h2>{lesson.quizzes.map((item) => <details className="card" key={item.question}><summary>{item.question}</summary><p>{item.answer}</p></details>)}
       <h2>듣고 답하기</h2>{lesson.practice.map((item) => <article className="card stack" key={item.text}>
         <button type="button" onClick={() => void speak(item.text, content.course.locale)}>상대 대사 듣기</button>
@@ -178,7 +201,7 @@ export function Practice({ content }: { content: Content }) {
         <details><summary>대사와 예시 답변 보기</summary><p>{item.text}</p><p>{item.answer}</p><p>{item.ko}</p>
           <button type="button" onClick={() => void speak(item.answer, content.course.locale)}>예시 답변 듣기</button></details>
       </article>)}
-    </section></>;
+    </section> : <LessonState missing={selection.missing} />}</>;
 }
 
 export function Review({ content }: { content: Content }) {
@@ -197,9 +220,10 @@ const cardTypes = ['단어', '예문', '핵심 문장', '대화'] as const;
 type CardType = typeof cardTypes[number];
 export function Flashcards({ content }: { content: Content }) {
   const selection = useLesson(content);
-  return <><Link to={`/study?id=${selection.lesson.id}`}>← 학습</Link><h1>플래시카드</h1>
-    <LessonSelect content={content} {...selection} />
-    <CardSession key={selection.lesson.id} lesson={selection.lesson} locale={content.course.locale} /></>;
+  return <><Link to={`/study?id=${selection.id}`}>← 학습</Link><h1>플래시카드</h1>
+    <LessonSelect content={content} id={selection.id} select={selection.select} />
+    {selection.lesson ? <CardSession key={selection.id} lesson={selection.lesson} locale={content.course.locale} />
+      : <LessonState missing={selection.missing} />}</>;
 }
 function CardSession({ lesson, locale }: { lesson: Lesson; locale: string }) {
   const [kind, setKind] = useState<CardType>('단어');

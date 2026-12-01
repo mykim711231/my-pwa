@@ -7,6 +7,18 @@
   <link rel="icon" href="%BASE_URL%icons/icon-192.png">
   <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png">
   <title>__APP_TITLE__</title>
+  <style>
+    html, body { margin: 0; background: #f5f7fb; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; -webkit-font-smoothing: antialiased; }
+    #root { min-height: 100dvh; }
+    .boot-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #f5f7fb; }
+    .boot-splash__icon { width: 72px; height: 72px; opacity: .95; }
+    .boot-splash__spinner { width: 22px; height: 22px; border: 2px solid rgba(15, 23, 42, .12); border-top-color: __APP_COLOR__; border-radius: 50%; animation: boot-spin .8s linear infinite; }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    @media (prefers-color-scheme: dark) {
+      html, body, .boot-splash { background: #0f172a; color: #e2e8f0; }
+      .boot-splash__spinner { border-color: rgba(226, 232, 240, .18); border-top-color: __APP_COLOR__; }
+    }
+  </style>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<body><div id="root"><div class="boot-splash" aria-hidden="true"><img src="%BASE_URL%icons/icon-192.png" alt="" class="boot-splash__icon"><div class="boot-splash__spinner"></div></div></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

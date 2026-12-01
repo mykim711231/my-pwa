@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = (file) => readFileSync(new URL(file, import.meta.url));
-const { name, basePath: base, publicUrl, offlineFiles } = JSON.parse(read('../pwa.json'));
+const { name, basePath: base, publicUrl, offlineFiles = [] } = JSON.parse(read('../pwa.json'));
 const manifest = JSON.parse(read('../dist/manifest.webmanifest'));
 assert.equal(new URL(publicUrl).pathname, base, 'QR 주소와 앱 경로');
 for (const field of ['id', 'start_url', 'scope']) assert.equal(manifest[field], base, field);
@@ -18,6 +18,7 @@ for (const width of [192, 512]) {
   checkIcon(icon.src, width);
 }
 checkIcon('icons/apple-touch-icon.png', 180);
+assert.ok(read('../dist/index.html').toString('utf8').includes('boot-splash'), '부트 스플래시');
 const worker = read('../dist/sw.js').toString('utf8');
 for (const file of ['index.html', ...offlineFiles]) {
   assert.ok(read('../dist/' + file).length, file + ' 빌드');

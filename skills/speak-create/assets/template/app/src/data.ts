@@ -40,12 +40,44 @@ export type Book = { level: number; title: string; topics: string[] };
 export type Content = {
   course: { name: string; language: string; locale: string; pronunciation: string; githubOwner: string; color: string; volumes: Book[] };
   entries: Entry[];
-  lessons: Record<string, Lesson>;
+  available: string[];
 };
-export async function loadContent(): Promise<Content> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/course.json`);
-  if (!response.ok) throw new Error('교재를 불러오지 못했어요.');
-  return response.json();
+let contentPromise: Promise<Content> | null = null;
+const volumeCache = new Map<number, Promise<Record<string, Lesson>>>();
+
+export function loadContent(): Promise<Content> {
+  contentPromise ??= fetch(`${import.meta.env.BASE_URL}data/course.json`)
+    .then((response) => {
+      if (!response.ok) throw new Error('교재를 불러오지 못했어요.');
+      return response.json() as Promise<Content>;
+    })
+    .catch((error) => { contentPromise = null; throw error; });
+  return contentPromise;
+}
+
+export function loadVolume(volume: number): Promise<Record<string, Lesson>> {
+  const cached = volumeCache.get(volume);
+  if (cached) return cached;
+  const request = fetch(`${import.meta.env.BASE_URL}data/lessons-vol${volume}.json`)
+    .then((response) => {
+      if (!response.ok) throw new Error(`교재 ${volume}권을 불러오지 못했어요.`);
+      return response.json() as Promise<Record<string, Lesson>>;
+    })
+    .catch((error) => { volumeCache.delete(volume); throw error; });
+  volumeCache.set(volume, request);
+  return request;
+}
+
+export async function loadLesson(id: string): Promise<Lesson | undefined> {
+  const volume = Number(/^vol(\d+)-/.exec(id)?.[1]);
+  if (!volume) return undefined;
+  return (await loadVolume(volume))[id];
+}
+
+export async function loadAllLessons(): Promise<Record<string, Lesson>> {
+  const content = await loadContent();
+  const volumes = [...new Set(content.available.map((id) => Number(/^vol(\d+)-/.exec(id)?.[1])).filter(Boolean))];
+  return Object.assign({}, ...await Promise.all(volumes.map(loadVolume))) as Record<string, Lesson>;
 }
 
 export const TARGETS = [
@@ -95,7 +127,8 @@ export function downloadBackup() {
 export async function restoreBackup(file: File, content: Content) {
   const data = JSON.parse(await file.text());
   if (data?.app !== appName || data.version !== 1) throw new Error('이 앱의 백업 파일을 선택해 주세요.');
-  const validId = (id: unknown) => typeof id === 'string' && Object.hasOwn(content.lessons, id);
+  const available = new Set(content.available);
+  const validId = (id: unknown) => typeof id === 'string' && available.has(id);
   const options = { ...defaultOptions };
   for (const key of ['nativeRate', 'koreanRate'] as const) {
     const value = data.options?.[key];

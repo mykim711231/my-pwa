@@ -99,11 +99,56 @@ export function InstallCard() {
 export function AutoUpdate({ when }: { when: boolean }) {
   const status = usePwa();
   useEffect(() => {
-    if (when && !status.ready) void checkForUpdate();
+    if (!when || status.ready) return;
+    const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    const cancel = (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    let idleId: number | undefined;
+    let timer: number | undefined;
+    const run = () => { void checkForUpdate(); };
+    if (idle) idleId = idle(run, { timeout: 2000 });
+    else timer = window.setTimeout(run, 1200);
+    return () => {
+      if (idleId !== undefined) cancel?.(idleId);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, [when, status.ready]);
   useEffect(() => {
     if (when && status.ready && !status.applying && !status.blocked && !status.applyFailed) void applyUpdate();
   }, [when, status.ready, status.applying, status.blocked, status.applyFailed]);
+  return null;
+}
+
+export function StartupUpdate() {
+  const status = usePwa();
+  const startedAt = useRef(performance.now());
+  const interacted = useRef(false);
+  useEffect(() => {
+    const mark = () => { interacted.current = true; };
+    window.addEventListener('pointerdown', mark, { capture: true, once: true, passive: true });
+    window.addEventListener('touchstart', mark, { capture: true, once: true, passive: true });
+    window.addEventListener('keydown', mark, { capture: true, once: true });
+    return () => {
+      window.removeEventListener('pointerdown', mark, true);
+      window.removeEventListener('touchstart', mark, true);
+      window.removeEventListener('keydown', mark, true);
+    };
+  }, []);
+  useEffect(() => {
+    if (status.ready || document.visibilityState !== 'visible') return;
+    const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    const supportsIdle = typeof idle === 'function';
+    const run = () => { void checkForUpdate(); };
+    const id = supportsIdle ? idle!(run, { timeout: 2000 }) : window.setTimeout(run, 1200);
+    return () => {
+      if (supportsIdle) (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
+      else window.clearTimeout(id);
+    };
+  }, [status.ready]);
+  useEffect(() => {
+    if (!status.ready || status.blocked || status.applying || status.applyFailed) return;
+    if (interacted.current || performance.now() - startedAt.current > 10_000) return;
+    void applyUpdate();
+  }, [status.ready, status.blocked, status.applying, status.applyFailed]);
   return null;
 }
 

@@ -104,6 +104,12 @@ function getRegistration() {
   return registration;
 }
 
+function afterFirstPaint(run: () => void) {
+  const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+  if (idle) idle(run, { timeout: 2000 });
+  else window.setTimeout(run, 1200);
+}
+
 if (import.meta.env.PROD && serviceWorker) {
   serviceWorker.addEventListener('controllerchange', () => {
     if (!controlledByApp()) return;
@@ -118,7 +124,7 @@ if (import.meta.env.PROD && serviceWorker) {
     clearTimeout(reloadTimeout);
     set({ offlineReady: true, ready: newController, applying: false });
   });
-  void getRegistration();
+  afterFirstPaint(() => { void getRegistration(); });
 }
 
 function waitForInstallation(worker: ServiceWorker) {
