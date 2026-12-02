@@ -37,6 +37,8 @@ description: "Speak 시리즈 새 언어·권·과의 콘텐츠·화면·단어�
 - `../pwa-create/references/pwa-standard.md`
 - `references/quality-standard.md`
 - `references/language-annotation.md`
+- `references/pilot-languages.md`
+- `references/multilingual-batch.md`
 - `references/screen-parity.md`
 - `references/wordbook-format.md`
 - `references/tts-ab.md`
@@ -67,7 +69,8 @@ description: "Speak 시리즈 새 언어·권·과의 콘텐츠·화면·단어�
 
 ### Gate 1. 프로필·언어 사양
 
-- `Doc/language-spec.md`에 문자·발음·강세·격식·문장부호·의미 단위를 확정한다.
+- `assets/templates/language-spec.md`를 기준으로 `Doc/language-spec.md`에 문자·발음·강세·격식·문장부호·의미 단위를 확정한다.
+- `references/pilot-languages.md`의 위험 항목을 확인한다.
 - TTS A/B 화자와 성별을 정한다.
 - 권·과 편성과 대상 레벨을 확정한다.
 

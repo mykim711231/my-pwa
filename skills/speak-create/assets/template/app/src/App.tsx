@@ -107,6 +107,8 @@ function Path({ content }: { content: Content }) {
   </>;
 }
 
+const searchKey = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, '').toLocaleLowerCase();
+
 function Search({ content }: { content: Content }) {
   const [query, setQuery] = useState('');
   const [lessons, setLessons] = useState<Record<string, Lesson>>();
@@ -116,11 +118,11 @@ function Search({ content }: { content: Content }) {
     void loadAllLessons().then((rows) => { if (active) setLessons(rows); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, []);
-  const needle = query.trim().toLocaleLowerCase();
+  const needle = searchKey(query.trim());
   const results = useMemo(() => !needle || !lessons ? [] : Object.values(lessons).flatMap((lesson) =>
     (['basic', 'applied', 'words', 'groups'] as const).flatMap((tab) => {
       const rows = tab === 'groups' ? lesson.groups.flatMap((group) => group.words) : lesson[tab];
-      return rows.flatMap((line, index) => [line.text, line.ko, line.reading, lesson.title].some((text) => text?.toLocaleLowerCase().includes(needle))
+      return rows.flatMap((line, index) => [line.text, line.ko, line.reading, lesson.title].some((text) => text ? searchKey(text).includes(needle) : false)
         ? [{ lesson, tab, index, line }] : []);
     })).slice(0, 60), [lessons, needle]);
   return <><h1>표현 검색</h1><label>찾을 표현<input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>

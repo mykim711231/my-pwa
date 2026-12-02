@@ -1,42 +1,41 @@
-# 단어장 형식 기준
+# ?⑥뼱???뺤떇 湲곗?
 
-`Doc/Dictionary`는 표제어·읽기·뜻·어원·출처·관련어·음성의 원본이다. 앱은 빌드 시 표준 JSON으로 변환하고 런타임에 Markdown을 읽지 않는다.
+`Doc/Dictionary`???쒖젣?는룹씫湲걔룸쑜쨌?댁썝쨌異쒖쿂쨌愿?⑥뼱쨌?뚯꽦???먮낯?대떎. ?깆? 鍮뚮뱶 ???쒖? JSON?쇰줈 蹂?섑븯怨??고??꾩뿉 Markdown???쎌? ?딅뒗??
 
 ## Markdown
 
 ```text
-### 표제어 | 읽기
-- 품사: ...
-- 뜻:
+### ?쒖젣??| ?쎄린
+- ?덉궗: ...
+- ??
   1. ...
   2. ...
-- 어원: ...
-- 출처: vol1-01 / 기본 1
-- 관련어: 표제어 | 관계 | 메모
-- 상태: approved
+- ?댁썝: ...
+- 異쒖쿂: vol1-01 / 湲곕낯 1
+- 愿?⑥뼱: ?쒖젣??| 愿怨?| 硫붾え
+- ?곹깭: approved
 ```
 
-규칙:
+洹쒖튃:
 
-- 표제어와 읽기를 `|`로 구분한다.
-- 읽기 종류는 언어별로 고정한다.
-  - 중국어: pinyin
-  - 일본어: furigana
-  - 영어: ipa
-- 뜻은 번호를 붙인다.
-- 출처는 과 ID와 서브 상황까지 쓴다.
-- 예문은 사전에 넣지 않는다.
-- `approved`만 공개한다.
+- ?쒖젣?댁? ?쎄린瑜?`|`濡?援щ텇?쒕떎.
+- ?쎄린 醫낅쪟???몄뼱蹂꾨줈 怨좎젙?쒕떎.
+  - 以묎뎅?? pinyin
+  - ?쇰낯?? furigana
+  - ?곸뼱: ipa
+- ?살? 踰덊샇瑜?遺숈씤??
+- 異쒖쿂??怨?ID? ?쒕툕 ?곹솴源뚯? ?대떎.
+- ?덈Ц? ?ъ쟾???ｌ? ?딅뒗??
+- `approved`留?怨듦컻?쒕떎.
 
-## 레코드
-
+## ?덉퐫??
 ```ts
 type DictionaryEntry = {
   schemaVersion: 2;
   id: string;
   lang: string;
   headword: string;
-  reading: { value: string; kind: 'ipa' | 'pinyin' | 'kana' | 'furigana' };
+  reading: { value: string; kind: 'ipa' | 'pinyin' | 'kana' | 'furigana' | 'romanization' | 'stress' | 'arabic-harakat' | 'thai-romanization' };
   audio: { file: string; status: 'ready' };
   senses: Sense[];
   etymology?: { summary: string; kind?: string; source?: string };
@@ -50,7 +49,7 @@ type Sense = {
   order: number;
   korean: string;
   partOfSpeech?: string;
-  reading?: { value: string; kind: 'ipa' | 'pinyin' | 'kana' | 'furigana' };
+  reading?: { value: string; kind: 'ipa' | 'pinyin' | 'kana' | 'furigana' | 'romanization' | 'stress' | 'arabic-harakat' | 'thai-romanization' };
   audio?: { file: string; status: 'ready' };
 };
 
@@ -64,39 +63,35 @@ type RelatedRef = {
 };
 ```
 
-필수:
+?꾩닔:
 
-- 표제어
-- 읽기
-- 한글 뜻 1개 이상
-- 단어 음성
-- 출처 1개 이상
+- ?쒖젣??- ?쎄린
+- ?쒓? ??1媛??댁긽
+- ?⑥뼱 ?뚯꽦
+- 異쒖쿂 1媛??댁긽
 - approved
 
-## 화면 소비
+## ?붾㈃ ?뚮퉬
 
-- 주요 단어 카드: Markdown 주요 단어 + dictionaryId
-- 묶음 단어: 그룹 단어 + dictionaryId
-- 단어 시트: 표제어·읽기·뜻·어원·출처·관련어
-- 사전/단어장 화면: 선택
-- 검색: 표제어·읽기·뜻
+- 二쇱슂 ?⑥뼱 移대뱶: Markdown 二쇱슂 ?⑥뼱 + dictionaryId
+- 臾띠쓬 ?⑥뼱: 洹몃９ ?⑥뼱 + dictionaryId
+- ?⑥뼱 ?쒗듃: ?쒖젣?는룹씫湲걔룸쑜쨌?댁썝쨌異쒖쿂쨌愿?⑥뼱
+- ?ъ쟾/?⑥뼱???붾㈃: ?좏깮
+- 寃?? ?쒖젣?는룹씫湲걔룸쑜
 
-단어 시트에는 예문을 표시하지 않는다. 예문은 Markdown 주요 단어 카드에 둔다.
+?⑥뼱 ?쒗듃?먮뒗 ?덈Ц???쒖떆?섏? ?딅뒗?? ?덈Ц? Markdown 二쇱슂 ?⑥뼱 移대뱶???붾떎.
 
-## 검증
+## 寃利?
+- 二쇱슂 ?⑥뼱쨌臾띠쓬 ?⑥뼱쨌????듭떖 ?⑥뼱 而ㅻ쾭由ъ? 100%
+- 媛숈? ?쒖젣??以묐났 湲덉?
+- ???쒖꽌쨌?덉궗 ?쇨???- 異쒖쿂쨌愿?⑥뼱 李몄“ ?좏슚
+- ?뚯꽦 ?녿뒗 ??ぉ 鍮꾧났媛?- ?붾㈃?먯꽌 ?ㅼ젣 議고쉶
+- ?ъ쟾?먮쭔 ?덇퀬 ?붾㈃???녿뒗 ??ぉ 湲덉?
+- ?덉쇅??`Doc/Dictionary/dict-exceptions.json`???댁쑀? ?뱀씤 湲곕줉
+- `approved`媛 ?꾨땶 ??ぉ? 怨듦컻?섏? ?딆쓬
+- ?쒖젣?는룹씫湲걔룸쑜쨌異쒖쿂쨌?뚯꽦 以??섎굹?쇰룄 ?놁쑝硫??ㅽ뙣
 
-- 주요 단어·묶음 단어·대화 핵심 단어 커버리지 100%
-- 같은 표제어 중복 금지
-- 뜻 순서·품사 일관성
-- 출처·관련어 참조 유효
-- 음성 없는 항목 비공개
-- 화면에서 실제 조회
-- 사전에만 있고 화면에 없는 항목 금지
-- 예외는 `Doc/Dictionary/dict-exceptions.json`에 이유와 승인 기록
-- `approved`가 아닌 항목은 공개하지 않음
-- 표제어·읽기·뜻·출처·음성 중 하나라도 없으면 실패
-
-명령:
+紐낅졊:
 
 ```text
 node scripts/check-dictionary-coverage.mjs --root <app>

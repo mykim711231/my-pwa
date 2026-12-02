@@ -15,6 +15,14 @@
 | 일본어 | `ja-JP-NanamiNeural` | `ja-JP-KeitaNeural` |
 | 영어 | `en-US-AvaNeural` | `en-US-AndrewNeural` |
 | 한국어 뜻 읽기 | `ko-KR-SunHiNeural` | — |
+| 베트남어 | `vi-VN-HoaiMyNeural` | `vi-VN-NamMinhNeural` |
+| 스페인어 | `es-MX-DaliaNeural` | `es-MX-JorgeNeural` |
+| 프랑스어 | `fr-FR-DeniseNeural` | `fr-FR-HenriNeural` |
+| 독일어 | `de-DE-KatjaNeural` | `de-DE-ConradNeural` |
+| 러시아어 | `ru-RU-SvetlanaNeural` | `ru-RU-DmitryNeural` |
+| 아랍어 | `ar-SA-ZariyahNeural` | `ar-SA-HamedNeural` |
+| 인도네시아어 | `id-ID-GadisNeural` | `id-ID-ArdiNeural` |
+| 태국어 | `th-TH-PremwadeeNeural` | `th-TH-NiwatNeural` |
 
 ## 수집 범위
 
