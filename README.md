@@ -55,4 +55,6 @@ npm run dev
 
 현재 템플릿은 단어장 v2의 데이터와 화면 일부를 구현합니다. 필수 음성 파이프라인과 공개 게이트는 아직 구현되지 않았으며, 원어민 감수와 사전 합성 음원은 프로젝트에서 별도로 준비합니다. [단어장 v2 기준](skills/speak-create/references/wordbook-standard.md)
 
+시작 성능은 첫 페인트를 네트워크·무거운 JSON·음성 엔진 초기화에 묶지 않는 것을 기준으로 합니다. 스플래시를 먼저 그리고 콘텐츠는 비동기로 읽으며, 큰 TTS 매니페스트와 `speechSynthesis.getVoices()`는 부팅 경로에서 뺍니다. [시작 성능·부팅 번들 기준](skills/speak-create/references/speak-series.md#시작-성능과-업데이트)
+
 [기본 PWA 프로필과 기준](skills/pwa-create/references/pwa-standard.md) · [Speak 프로필·원고 형식](skills/speak-create/references/profile.md) · [Speak 시리즈 생성 기준](skills/speak-create/references/speak-series.md)

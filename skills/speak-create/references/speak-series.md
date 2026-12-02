@@ -21,6 +21,17 @@
 - 최신 버전인데도 흰 화면이 길거나 이전 동작이 남으면 완전 종료 후 두 번 재실행하고, 업데이트 확인, 그래도 같으면 홈 화면 앱을 삭제·재설치해 이전 서비스 워커·캐시를 지웁니다.
 - iOS 홈 화면 PWA에서 콜드 스타트, 웜 스타트, 비행기 모드, 이전 버전→새 버전 업데이트 후 흰 화면이 없는지 확인합니다.
 
+### 부팅 번들 (흰 화면 방지)
+
+- 첫 화면을 그리는 엔트리 번들에 무거운 데이터나 음성 모듈을 넣지 않습니다. 실측 사례: SMCB는 설정 스토어가 TTS 모듈을 정적 import해 282KB 음성 매니페스트와 `speechSynthesis.getVoices()`가 부팅 경로에 들어가 엔트리가 310KB였고, 분리 후 40KB로 줄었습니다.
+- 설정·부트 모듈은 TTS를 `import type`으로만 참조하고, 실행 함수(공급자 등록·중지)는 `import('@/lib/tts')`로 등록합니다. 정적 import는 매니페스트를 부팅 번들로 끌어옵니다.
+- TTS 매니페스트는 런타임 `fetch(data/...-tts-manifest.json)` 또는 동적 `import()`로만 읽습니다. 첫 렌더에 필요한 개수는 빌드 타임 상수(예: `__TTS_MANIFEST_COUNT__`)로 주입합니다. 동적 import한 매니페스트 청크가 precache 대상인지도 확인합니다.
+- `speechSynthesis.getVoices()`와 `voiceschanged` 등록은 모듈 평가 시점이 아니라 최초 음성 관련 호출 시점에 한 번만 합니다. iOS에서 음성 엔진 초기화가 첫 페인트를 늦춥니다.
+- `navigator.storage.persist()` 같은 승격 요청은 첫 렌더 뒤 `requestIdleCallback`으로 미룹니다.
+- `main.tsx`는 콘텐츠 응답을 기다리지 말고 스플래시를 즉시 렌더한 뒤 `course.json`을 비동기로 읽습니다(템플릿 기본 동작).
+- iOS 홈 화면 앱의 흰 런치 화면은 시스템 특성입니다. `apple-touch-startup-image`가 없으면 manifest `background_color`와 무관하게 흰색이며, 브랜드 스플래시가 필요하면 시작 이미지를 추가합니다.
+- 검증: 빌드 엔트리에서 `.mp3` 문자열 0회, `speechSynthesis` 0회, 엔트리 gzip 크기와 precache 목록을 확인합니다.
+
 ## 학습 재생
 
 - 10분 데일리와 학습·전체 듣기는 `visibilitychange`에서 화면 숨김이 감지되거나 `pagehide`가 발생하면 일시 정지합니다. 현재 음성을 끄기 전에 기존 재생 작업을 취소해 다음 문장과 번역 음성의 예약을 함께 지웁니다.
