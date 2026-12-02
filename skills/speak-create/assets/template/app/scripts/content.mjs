@@ -5,7 +5,7 @@ const sections = [...requiredSections, ...optionalSections];
 const clean = (value) => typeof value === 'string' && value.trim().length > 0;
 
 export function validateCourse(course) {
-  if (!course || typeof course.name !== 'string' || !/^[A-Z][A-Za-z0-9]{0,39}Speak$/.test(course.name)) throw new Error('앱 이름은 GermanSpeak와 같은 형식이어야 합니다.');
+  if (!course || typeof course.name !== 'string' || !/^Speak[A-Z][A-Za-z0-9]{0,34}$/.test(course.name)) throw new Error('앱 이름은 SpeakGerman와 같은 형식이어야 합니다.');
   if (!clean(course.language) || !clean(course.pronunciation)) throw new Error('언어명과 발음 표기를 입력하세요.');
   if (typeof course.locale !== 'string' || !Intl.getCanonicalLocales(course.locale).length) throw new Error('음성 로케일을 입력하세요.');
   if (typeof course.githubOwner !== 'string' || !/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(course.githubOwner)) throw new Error('GitHub 계정 이름을 확인하세요.');

@@ -4,14 +4,14 @@
 
 | 언어 | 앱 | BCP 47 | 대표 표준 | 문자 | 발음 표기 | 방향 |
 |---|---|---|---|---|---|---|
-| 베트남어 | `VietnameseSpeak` | `vi-VN` | 하노이 기준 표준 베트남어 | 라틴 + 성조 | 성조·IPA | LTR |
-| 스페인어 | `SpanishSpeak` | `es-419` | 중립 라틴아메리카 스페인어 | 라틴 | 강세·IPA | LTR |
-| 프랑스어 | `FrenchSpeak` | `fr-FR` | 프랑스 표준 프랑스어 | 라틴 | IPA | LTR |
-| 독일어 | `GermanSpeak` | `de-DE` | 독일 표준 독일어 | 라틴 | IPA | LTR |
-| 러시아어 | `RussianSpeak` | `ru-RU` | 표준 러시아어 | 키릴 | 강세·IPA | LTR |
-| 아랍어 | `ArabicSpeak` | `ar-SA` | 현대 표준 아랍어(MSA) | 아랍 | 하라카트·로마자 | RTL |
-| 인도네시아어 | `IndonesianSpeak` | `id-ID` | 표준 인도네시아어 | 라틴 | IPA | LTR |
-| 태국어 | `ThaiSpeak` | `th-TH` | 방콕 기준 표준 태국어 | 태국 | 로마자·성조 | LTR |
+| 베트남어 | `SpeakVietnamese` | `vi-VN` | 하노이 기준 표준 베트남어 | 라틴 + 성조 | 성조·IPA | LTR |
+| 스페인어 | `SpeakSpanish` | `es-419` | 중립 라틴아메리카 스페인어 | 라틴 | 강세·IPA | LTR |
+| 프랑스어 | `SpeakFrench` | `fr-FR` | 프랑스 표준 프랑스어 | 라틴 | IPA | LTR |
+| 독일어 | `SpeakGerman` | `de-DE` | 독일 표준 독일어 | 라틴 | IPA | LTR |
+| 러시아어 | `SpeakRussian` | `ru-RU` | 표준 러시아어 | 키릴 | 강세·IPA | LTR |
+| 아랍어 | `SpeakArabic` | `ar-SA` | 현대 표준 아랍어(MSA) | 아랍 | 하라카트·로마자 | RTL |
+| 인도네시아어 | `SpeakIndonesian` | `id-ID` | 표준 인도네시아어 | 라틴 | IPA | LTR |
+| 태국어 | `SpeakThai` | `th-TH` | 방콕 기준 표준 태국어 | 태국 | 로마자·성조 | LTR |
 
 ## 베트남어
 

@@ -1,50 +1,57 @@
-# ?ㅺ뎅??諛곗튂 湲곗?
+# 다국어 배치 기준
 
-## ?뺤젙 ?대쫫
+## 확정 이름
 
-| ?몄뼱 | ?굿룹??μ냼 | 濡쒖???|
+| 언어 | 앱·저장소 | 로케일 |
 |---|---|---|
-| 踰좏듃?⑥뼱 | `VietnameseSpeak` | `vi-VN` |
-| ?ㅽ럹?몄뼱 | `SpanishSpeak` | `es-ES` |
-| ?꾨옉?ㅼ뼱 | `FrenchSpeak` | `fr-FR` |
-| ?낆씪??| `GermanSpeak` | `de-DE` |
-| ?ъ떆?꾩뼱 | `RussianSpeak` | `ru-RU` |
-| ?꾨엻??| `ArabicSpeak` | `ar-SA` |
-| ?몃룄?ㅼ떆?꾩뼱 | `IndonesianSpeak` | `id-ID` |
-| ?쒓뎅??| `ThaiSpeak` | `th-TH` |
+| 베트남어 | `SpeakVietnamese` | `vi-VN` |
+| 스페인어 | `SpeakSpanish` | `es-419` |
+| 프랑스어 | `SpeakFrench` | `fr-FR` |
+| 독일어 | `SpeakGerman` | `de-DE` |
+| 러시아어 | `SpeakRussian` | `ru-RU` |
+| 아랍어 | `SpeakArabic` | `ar-SA` |
+| 인도네시아어 | `SpeakIndonesian` | `id-ID` |
+| 태국어 | `SpeakThai` | `th-TH` |
 
-## 1李?諛곗튂
+## 1차 배치
 
-- 8媛???怨④꺽
-- 媛???1沅?而ㅻ━?섎읆 20怨?- 媛???2沅??낅Т seed 1怨?- ?ㅼ젣 seed 肄섑뀗痢? 1沅?1怨??쇱긽), 2沅?1怨??낅Т)
-- ?섎㉧吏 18怨쇰뒗 `以鍮?以??쇰줈 ?쒖떆
-- 紐⑤뱺 肄섑뀗痢좊뒗 `AI 珥덉븞 쨌 ?먯뼱誘?誘멸?利?
+- 8개 앱 골격
+- 각 앱 1권 커리큘럼 20과
+- 각 앱 2권 업무 seed 1과
+- 실제 seed 콘텐츠: 1권 1과(일상), 2권 1과(업무)
+- 나머지 18과는 `준비 중`으로 표시
+- 모든 콘텐츠는 `AI 초안 · 원어민 미검증`
 
-## ?곹깭 ?쒖떆
+## 상태 표시
 
-- ?????먮뒗 ?뺣낫 ?붾㈃??`AI 珥덉븞 쨌 ?먯뼱誘?誘멸?利? 諛곕꼫
-- `Doc/reports/quality-report.md`??寃利??곹깭 湲곕줉
-- `reviewStatus: ai-draft`瑜???硫뷀??곗씠?곗뿉 湲곕줉
-- ?먯뼱誘?寃???꾩뿉???쒗뭹吏?蹂댁옣?앹쑝濡??쒖떆?섏? ?딆쓬
+- 앱 홈 또는 정보 화면에 `AI 초안 · 원어민 미검증` 배너
+- `Doc/reports/quality-report.md`에 검증 상태 기록
+- `reviewStatus: ai-draft`를 앱 메타데이터에 기록
+- 원어민 검수 전에는 “품질 보장”으로 표시하지 않음
 
-## 諛곗튂 ?쒖꽌
+## 배치 순서
 
-1. ?ㅽ럹?몄뼱
-2. ?몃룄?ㅼ떆?꾩뼱
-3. ?꾨옉?ㅼ뼱
-4. ?낆씪??5. 踰좏듃?⑥뼱
-6. ?ъ떆?꾩뼱
-7. ?쒓뎅??8. ?꾨엻??
-?쒓뎅?는룹븘?띿뼱??RTL쨌臾닿났諛굿룸Ц??寃利앹쓣 ?꾪빐 留덉?留됱뿉 ?붾떎.
+1. SpeakSpanish
+2. SpeakIndonesian
+3. SpeakFrench
+4. SpeakGerman
+5. SpeakVietnamese
+6. SpeakRussian
+7. SpeakThai
+8. SpeakArabic
 
-## 怨듯넻 seed 二쇱젣
+태국어·아랍어는 RTL·무공백·문자 검증을 위해 마지막에 둔다.
 
-- 1沅?1怨? 移댄럹?먯꽌 二쇰Ц?섍린
-- 2沅?1怨? ?낅Т ?쇱젙 議곗젙?섍린
+## 공통 seed 주제
 
-## 寃利?
-- 5釉붾줉 Markdown 援ъ“
-- ?ъ쟾 而ㅻ쾭由ъ?
-- TTS A/B 而ㅻ쾭由ъ?
-- RTL쨌遺꾩젅쨌寃???뺢퇋??- `AI 珥덉븞 쨌 ?먯뼱誘?誘멸?利? ?쒖떆
-- 鍮뚮뱶쨌PWA
+- 1권 1과: 카페에서 주문하기
+- 2권 1과: 업무 일정 조정하기
+
+## 검증
+
+- 5블록 Markdown 구조
+- 사전 커버리지
+- TTS A/B 커버리지
+- RTL·분절·검색 정규화
+- `AI 초안 · 원어민 미검증` 표시
+- 빌드·PWA

@@ -13,7 +13,7 @@ description: "PWA Speak 생성, 새 Speak 시리즈 앱이나 언어별 회화 �
 6. GitHub 저장소 생성, 푸시, Pages 게시가 요청되면 대상 경로의 계정 지침을 따른다.
 
 ```text
-node <skills>/speak-create/scripts/create-speak.mjs --profile <절대경로>/profile.json --out <절대경로>/GermanSpeak --plan
+node <skills>/speak-create/scripts/create-speak.mjs --profile <절대경로>/profile.json --out <절대경로>/SpeakGerman --plan
 ```
 
 셸 실행 권한이 없는 채팅에서는 프로필과 원고 초안을 제공한다. 로컬 파일 생성과 검증 상태는 도구 실행 결과를 기준으로 보고한다.
