@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { QRCodeSVG } from 'qrcode.react';
 import config from '../../pwa.json';
 import { version } from '../../package.json';
-import { applyUpdate, checkForUpdate, installApp, usePwa } from './runtime';
+import { checkForUpdate, installApp, usePwa } from './runtime';
 
 type Theme = 'system' | 'light' | 'dark';
 type Appearance = { theme: Theme; size: 'normal' | 'large' | 'largest' };
@@ -112,27 +112,11 @@ export function AutoUpdate({ when }: { when: boolean }) {
       if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [when, status.ready]);
-  useEffect(() => {
-    if (when && status.ready && !status.applying && !status.blocked && !status.applyFailed) void applyUpdate();
-  }, [when, status.ready, status.applying, status.blocked, status.applyFailed]);
   return null;
 }
 
 export function StartupUpdate() {
   const status = usePwa();
-  const startedAt = useRef(performance.now());
-  const interacted = useRef(false);
-  useEffect(() => {
-    const mark = () => { interacted.current = true; };
-    window.addEventListener('pointerdown', mark, { capture: true, once: true, passive: true });
-    window.addEventListener('touchstart', mark, { capture: true, once: true, passive: true });
-    window.addEventListener('keydown', mark, { capture: true, once: true });
-    return () => {
-      window.removeEventListener('pointerdown', mark, true);
-      window.removeEventListener('touchstart', mark, true);
-      window.removeEventListener('keydown', mark, true);
-    };
-  }, []);
   useEffect(() => {
     if (status.ready || document.visibilityState !== 'visible') return;
     const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
@@ -144,26 +128,15 @@ export function StartupUpdate() {
       else window.clearTimeout(id);
     };
   }, [status.ready]);
-  useEffect(() => {
-    if (!status.ready || status.blocked || status.applying || status.applyFailed) return;
-    if (interacted.current || performance.now() - startedAt.current > 10_000) return;
-    void applyUpdate();
-  }, [status.ready, status.blocked, status.applying, status.applyFailed]);
   return null;
 }
 
 export function PendingUpdate({ onSafeScreen }: { onSafeScreen?: boolean }) {
   const status = usePwa();
-  const [deferred, setDeferred] = useState(false);
+  if (!status.ready) return null;
   const needsSafeScreen = onSafeScreen === false;
-  if (!status.ready || deferred) return null;
   return <section className="card stack" aria-label="새 버전">
-    <p role="status">{status.applyFailed ? '업데이트를 아직 적용하지 못했어요.' : needsSafeScreen ? '새 버전이 준비됐어요. 학습을 마치면 적용돼요.' : '새 버전이 준비됐어요.'}</p>
-    {!needsSafeScreen && <div className="buttons">
-      <button type="button" disabled={status.applying || status.blocked} onClick={() => void applyUpdate()}>지금 적용</button>
-      <button type="button" onClick={() => setDeferred(true)}>나중에</button>
-    </div>}
-    {status.blocked && <p className="muted">진행 중인 작업을 마친 뒤 적용할 수 있어요.</p>}
+    <p role="status">{needsSafeScreen ? '새 버전이 준비됐어요. 학습을 마치고 앱을 완전히 종료한 뒤 다시 열면 적용돼요.' : '새 버전이 준비됐어요. 앱을 완전히 종료한 뒤 다시 열면 적용돼요.'}</p>
   </section>;
 }
 
@@ -171,7 +144,7 @@ const checkMessages = {
   offline: '인터넷에 연결되면 다시 확인할 수 있어요.',
   unavailable: '배포된 앱에서 업데이트를 확인할 수 있어요.',
   current: '현재 최신 버전을 사용하고 있어요.',
-  ready: '새 버전이 준비됐어요.',
+  ready: '새 버전이 준비됐어요. 앱을 완전히 종료한 뒤 다시 열면 적용돼요.',
   failed: '업데이트를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
 };
 
@@ -187,16 +160,14 @@ export function PwaSettings({ offlineDescription }: { offlineDescription: string
     <section className="card stack"><h2>앱 버전 및 업데이트</h2>
       <p>현재 버전 <strong>{version}</strong></p>
       <div className="buttons">
-        <button type="button" disabled={checking || status.applying} onClick={async () => {
+        <button type="button" disabled={checking} onClick={async () => {
           setChecking(true);
           const result = await checkForUpdate();
           setMessage(checkMessages[result]);
           setChecking(false);
         }}>{checking ? '확인 중…' : '업데이트 확인'}</button>
-        {status.ready && <button type="button" disabled={status.applying || status.blocked} onClick={() => void applyUpdate()}>지금 적용</button>}
       </div>
-      {status.applyFailed && <p role="status">업데이트를 아직 적용하지 못했어요. 다시 시도할 수 있어요.</p>}
-      {status.ready && !status.applyFailed && <p role="status">{status.blocked ? '진행 중인 작업을 마친 뒤 적용할 수 있어요.' : '새 버전이 준비됐어요.'}</p>}
+      {status.ready && <p role="status">새 버전이 준비됐어요. 앱을 완전히 종료한 뒤 다시 열면 적용돼요.</p>}
       {!status.ready && message && <p role="status">{message}</p>}
     </section>
     <section className="card stack"><h2>화면 표시</h2>

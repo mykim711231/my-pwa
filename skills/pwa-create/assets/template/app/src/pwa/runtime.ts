@@ -28,7 +28,6 @@ let state: Snapshot = {
   blocked: false,
 };
 let newController = false;
-let reloadTimeout: ReturnType<typeof setTimeout> | undefined;
 let registration: Promise<ServiceWorkerRegistration | undefined> | undefined;
 let checking: Promise<CheckResult> | undefined;
 const listeners = new Set<() => void>();
@@ -113,15 +112,7 @@ function afterFirstPaint(run: () => void) {
 if (import.meta.env.PROD && serviceWorker) {
   serviceWorker.addEventListener('controllerchange', () => {
     if (!controlledByApp()) return;
-    if (state.offlineReady) {
-      newController = true;
-      if (state.applying && !state.blocked) {
-        clearTimeout(reloadTimeout);
-        location.reload();
-        return;
-      }
-    }
-    clearTimeout(reloadTimeout);
+    if (state.offlineReady) newController = true;
     set({ offlineReady: true, ready: newController, applying: false });
   });
   afterFirstPaint(() => { void getRegistration(); });
@@ -171,19 +162,3 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void checkForUpdate();
 });
 
-export async function applyUpdate() {
-  if (state.blocked || !state.ready || state.applying) return;
-  const worker = await getRegistration();
-  if (state.blocked || state.applying) return;
-  if (newController) {
-    location.reload();
-    return;
-  }
-  if (!worker?.waiting) return;
-  set({ applying: true, applyFailed: false });
-  reloadTimeout = setTimeout(() => {
-    set({ applying: false, applyFailed: true });
-    refreshStatus(worker);
-  }, 10000);
-  worker.waiting.postMessage({ type: 'SKIP_WAITING' });
-}
