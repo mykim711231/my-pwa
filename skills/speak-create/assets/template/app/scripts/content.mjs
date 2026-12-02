@@ -1,7 +1,6 @@
-const sections = [
-  '상황', '기본 대화', '응용 대화', '핵심 문장', '주요 단어',
-  '묶음 단어', '회화 노트', '복습', '듣고 답하기',
-];
+const requiredSections = ['상황', '기본 대화', '응용 대화', '주요 단어', '묶음 단어'];
+const optionalSections = ['핵심 문장', '회화 노트', '복습', '듣고 답하기'];
+const sections = [...requiredSections, ...optionalSections];
 
 const clean = (value) => typeof value === 'string' && value.trim().length > 0;
 
@@ -147,12 +146,19 @@ export function parseLesson(source, entry) {
     if (pos < 0 || !sections.includes(label) || content.has(label)) throw new Error(`${entry.id}의 구역을 확인하세요: ${label}`);
     content.set(label, part.slice(pos + 1).trim());
   }
-  if (sections.some((name) => !content.get(name))) throw new Error(`${entry.id}에 빠진 구역이 있습니다.`);
+  if (requiredSections.some((name) => !content.get(name))) throw new Error(`${entry.id}에 빠진 구역이 있습니다.`);
   const rows = (name, columns) => table(content.get(name), columns, name, entry.id);
-  const dialogue = (name) => rows(name, ['화자', '원문', '발음', '한국어']).map(([speaker, text, reading, ko]) => {
-    required(speaker, text, ko);
-    return { speaker, text, reading, ko };
-  });
+  const optionalRows = (name, columns) => content.get(name) ? rows(name, columns) : [];
+  const dialogue = (name) => {
+    const raw = content.get(name);
+    const blocks = raw.split(/^### /m);
+    const bodies = blocks.length > 1 ? blocks.slice(1).map((block) => block.slice(block.indexOf('\n') + 1)) : [raw];
+    return bodies.flatMap((body) => table(body, ['화자', '원문', '발음', '한국어'], name, entry.id))
+      .map(([speaker, text, reading, ko]) => {
+        required(speaker, text, ko);
+        return { speaker, text, reading, ko };
+      });
+  };
   const wordRows = (data, label) => normalizeWords(wordTable(data, label, entry.id), label, entry);
   try {
     const groupParts = content.get('묶음 단어').split(/^### /m);
@@ -168,14 +174,14 @@ export function parseLesson(source, entry) {
     return {
       ...entry, nativeTitle: title[2].trim(), situation: content.get('상황'),
       basic: dialogue('기본 대화'), applied: dialogue('응용 대화'),
-      phrases: rows('핵심 문장', ['원문', '발음', '한국어']).map(([text, reading, ko]) => {
+      phrases: optionalRows('핵심 문장', ['원문', '발음', '한국어']).map(([text, reading, ko]) => {
         required(text, ko); return { text, reading, ko };
       }),
-      words: wordRows(content.get('주요 단어'), '주요 단어'), groups, notes: content.get('회화 노트'),
-      quizzes: rows('복습', ['질문', '정답']).map(([question, answer]) => {
+      words: wordRows(content.get('주요 단어'), '주요 단어'), groups, notes: content.get('회화 노트') ?? '',
+      quizzes: optionalRows('복습', ['질문', '정답']).map(([question, answer]) => {
         required(question, answer); return { question, answer };
       }),
-      practice: rows('듣고 답하기', ['상대 대사', '힌트', '예시 답변', '예시 뜻']).map(([text, hint, answer, ko]) => {
+      practice: optionalRows('듣고 답하기', ['상대 대사', '힌트', '예시 답변', '예시 뜻']).map(([text, hint, answer, ko]) => {
         required(text, hint, answer, ko); return { text, hint, answer, ko };
       }),
     };

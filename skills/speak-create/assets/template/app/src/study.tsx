@@ -44,7 +44,7 @@ function TargetSelect({ value, change }: { value: Target; change: (target: Targe
 }
 
 const modes = [
-  ['daily', '10분 데일리'], ['mastery', '심화 학습'], ['practice', '복습 · 듣고 답하기'],
+  ['daily', '10분 데일리'], ['mastery', '심화 학습'],
   ['review', '심화 학습 복습'], ['passive', '편하게 듣기'], ['cards', '플래시카드'],
 ];
 
@@ -187,23 +187,6 @@ function MasterySession({ lesson, locale }: { lesson: Lesson; locale: string }) 
     </section>}</>;
 }
 
-export function Practice({ content }: { content: Content }) {
-  const selection = useLesson(content);
-  const { lesson } = selection;
-  useEffect(() => () => stopSpeech(), [selection.id]);
-  return <><Link to={`/study?id=${selection.id}`}>← 학습</Link><h1>복습 · 듣고 답하기</h1>
-    <LessonSelect content={content} id={selection.id} select={selection.select} />
-    {lesson ? <section className="stack" key={lesson.id}>
-      <h2>복습</h2>{lesson.quizzes.map((item) => <details className="card" key={item.question}><summary>{item.question}</summary><p>{item.answer}</p></details>)}
-      <h2>듣고 답하기</h2>{lesson.practice.map((item) => <article className="card stack" key={item.text}>
-        <button type="button" onClick={() => void speak(item.text, content.course.locale)}>상대 대사 듣기</button>
-        <p>{item.hint}</p>
-        <details><summary>대사와 예시 답변 보기</summary><p>{item.text}</p><p>{item.answer}</p><p>{item.ko}</p>
-          <button type="button" onClick={() => void speak(item.answer, content.course.locale)}>예시 답변 듣기</button></details>
-      </article>)}
-    </section> : <LessonState missing={selection.missing} />}</>;
-}
-
 export function Review({ content }: { content: Content }) {
   const { review, forget } = useLearning();
   useEffect(() => () => stopSpeech(), []);
@@ -216,7 +199,7 @@ export function Review({ content }: { content: Content }) {
       </details></article>)}</>;
 }
 
-const cardTypes = ['단어', '예문', '핵심 문장', '대화'] as const;
+const cardTypes = ['단어', '예문', '대화'] as const;
 type CardType = typeof cardTypes[number];
 export function Flashcards({ content }: { content: Content }) {
   const selection = useLesson(content);
@@ -234,7 +217,7 @@ function CardSession({ lesson, locale }: { lesson: Lesson; locale: string }) {
   const { cards, grade, options } = useLearning();
   const words = useMemo(() => [...lesson.words, ...lesson.groups.flatMap((item) => item.words)], [lesson]);
   const rows: Line[] = kind === '단어' ? words : kind === '예문' ? words.filter((item) => item.example).map(({ example: text, exampleKo: ko }) => ({ text, ko }))
-    : kind === '핵심 문장' ? lesson.phrases : [...lesson.basic, ...lesson.applied];
+    : [...lesson.basic, ...lesson.applied];
   const deck = rows.map((row) => ({ row, id: JSON.stringify([lesson.id, kind, row.text, row.ko]) }));
   const next = deck.find((item) => !viewed.includes(item.id) && (all || (cards[item.id] ?? 0) <= Date.now()));
   const original = !reverse || back;

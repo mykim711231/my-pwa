@@ -8,12 +8,12 @@ import { usePwaUpdateBlock } from './pwa/runtime';
 const Study = lazy(() => import('./study').then((module) => ({ default: module.Study })));
 const Listening = lazy(() => import('./study').then((module) => ({ default: module.Listening })));
 const Mastery = lazy(() => import('./study').then((module) => ({ default: module.Mastery })));
-const Practice = lazy(() => import('./study').then((module) => ({ default: module.Practice })));
+
 const Review = lazy(() => import('./study').then((module) => ({ default: module.Review })));
 const Flashcards = lazy(() => import('./study').then((module) => ({ default: module.Flashcards })));
 
 const nav = [['/', '홈'], ['/path', '경로'], ['/search', '검색'], ['/study', '학습'], ['/settings', '설정']];
-const labels = { basic: '기본 대화', applied: '응용 대화', phrases: '핵심 문장', words: '주요 단어', groups: '묶음 단어', notes: '회화 노트' } as const;
+const labels = { basic: '기본 대화', applied: '응용 대화', words: '주요 단어', groups: '묶음 단어' } as const;
 type Tab = keyof typeof labels;
 const tabs = Object.keys(labels) as Tab[];
 const title = ({ title, volume, number }: { title: string; volume: number; number: number }) => `${volume}권 ${number}과 · ${title}`;
@@ -37,7 +37,6 @@ export default function App({ content }: { content: Content }) {
           <Route path="/study/daily" element={<Listening content={content} daily />} />
           <Route path="/study/passive" element={<Listening content={content} />} />
           <Route path="/study/mastery" element={<Mastery content={content} />} />
-          <Route path="/study/practice" element={<Practice content={content} />} />
           <Route path="/study/review" element={<Review content={content} />} />
           <Route path="/study/cards" element={<Flashcards content={content} />} />
           <Route path="/settings" element={<Settings content={content} />} />
@@ -119,7 +118,7 @@ function Search({ content }: { content: Content }) {
   }, []);
   const needle = query.trim().toLocaleLowerCase();
   const results = useMemo(() => !needle || !lessons ? [] : Object.values(lessons).flatMap((lesson) =>
-    (['basic', 'applied', 'phrases', 'words', 'groups'] as const).flatMap((tab) => {
+    (['basic', 'applied', 'words', 'groups'] as const).flatMap((tab) => {
       const rows = tab === 'groups' ? lesson.groups.flatMap((group) => group.words) : lesson[tab];
       return rows.flatMap((line, index) => [line.text, line.ko, line.reading, lesson.title].some((text) => text?.toLocaleLowerCase().includes(needle))
         ? [{ lesson, tab, index, line }] : []);
@@ -189,7 +188,7 @@ function LessonBody({ lesson, locale }: { lesson: Lesson; locale: string }) {
       ))}
     </section>
   );
-  const lines = active === 'notes' ? [] : active === 'groups' ? lesson.groups.flatMap((group) => group.words) : lesson[active];
+  const lines = active === 'groups' ? lesson.groups.flatMap((group) => group.words) : lesson[active];
   const target = query.get('line');
   const current = player.position?.index;
   useEffect(() => { useLearning.getState().visit(lesson.id); }, [lesson.id]);
@@ -237,8 +236,7 @@ function LessonBody({ lesson, locale }: { lesson: Lesson; locale: string }) {
     <div className="buttons tabs" role="group" aria-label="레슨 탭">{tabs.map((tab) =>
       <button type="button" key={tab} aria-pressed={tab === active} onClick={() => { player.stop(); setQuery({ tab }, { replace: true }); }}>{labels[tab]}</button>)}</div>
     {active === 'basic' && <p className="card">{lesson.situation}</p>}
-    {active === 'notes' ? <><p className="card wrap">{lesson.notes.replaceAll('\x60', '')}</p><Link to={`/study/practice?id=${lesson.id}`}>복습 · 듣고 답하기</Link></>
-      : active === 'groups' ? <><h2>{lesson.title} · 묶음 단어</h2>{lesson.groups.map((group, index) => {
+    {active === 'groups' ? <><h2>{lesson.title} · 묶음 단어</h2>{lesson.groups.map((group, index) => {
         const offset = lesson.groups.slice(0, index).reduce((sum, item) => sum + item.words.length, 0);
         return <section key={group.name} className="stack"><h3>{group.name} ({group.words.length})</h3>{group.words.map((word, i) => row(word, offset + i))}</section>;
       })}</> : lines.map(row)}
