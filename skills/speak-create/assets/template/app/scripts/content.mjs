@@ -153,11 +153,30 @@ export function parseLesson(source, entry) {
     const raw = content.get(name);
     const blocks = raw.split(/^### /m);
     const bodies = blocks.length > 1 ? blocks.slice(1).map((block) => block.slice(block.indexOf('\n') + 1)) : [raw];
-    return bodies.flatMap((body) => table(body, ['화자', '원문', '발음', '한국어'], name, entry.id))
-      .map(([speaker, text, reading, ko]) => {
-        required(speaker, text, ko);
-        return { speaker, text, reading, ko };
-      });
+    const parseBody = (body) => {
+      const lines = body.split('\n');
+      const bullet = lines.some((line) => /^-\s+\*\*[AB]\*\*/.test(line.trim()));
+      if (!bullet) return table(body, ['화자', '원문', '발음', '한국어'], name, entry.id);
+      const turns = [];
+      for (let index = 0; index < lines.length; index++) {
+        const match = /^-\s+\*\*([AB])\*\*\s+(.+)$/.exec(lines[index].trim());
+        if (!match) continue;
+        let reading = '';
+        let ko = '';
+        for (let next = index + 1; next < lines.length && !/^-\s+\*\*[AB]\*\*/.test(lines[next].trim()); next++) {
+          const field = /^\s*-\s*(발음|읽기|한국어)\s*:\s*(.*)$/.exec(lines[next]);
+          if (!field) continue;
+          if (field[1] === '한국어') ko = field[2].trim();
+          else reading = field[2].trim();
+        }
+        turns.push([match[1], match[2].trim(), reading, ko]);
+      }
+      return turns;
+    };
+    return bodies.flatMap(parseBody).map(([speaker, text, reading, ko]) => {
+      required(speaker, text, ko);
+      return { speaker, text, reading, ko };
+    });
   };
   const wordRows = (data, label) => normalizeWords(wordTable(data, label, entry.id), label, entry);
   try {

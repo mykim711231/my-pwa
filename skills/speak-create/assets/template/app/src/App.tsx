@@ -68,6 +68,10 @@ function Home({ content }: { content: Content }) {
   const next = available.find((entry) => entry.id === last) ?? available[0];
   const done = available.filter((entry) => completed.includes(entry.id)).length;
   return <>
+    <div role="status" className="card" style={{ borderColor: '#f59e0b', background: '#fffbeb', color: '#78350f' }}>
+      <b>AI 초안 · 원어민 미검증</b>
+      <p style={{ margin: '.25rem 0 0', fontSize: '.85rem' }}>원어민 검수 전 초안입니다. 표현·격식·문화 적절성은 검증되지 않았습니다.</p>
+    </div>
     <section className="hero stack">
       <h1>대화로 배우는 {course.language}</h1>
       <div className="buttons">
