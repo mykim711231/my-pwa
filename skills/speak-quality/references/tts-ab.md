@@ -59,7 +59,8 @@ B 매니페스트:
 ## 캐시
 
 - TTS를 precache하지 않는다.
-- `tts/*.mp3`는 `CacheFirst` 런타임 캐시.
+- `tts/*.mp3`는 `CacheFirst` 런타임 캐시(재생용 소량 LRU, 작은 maxEntries).
+- 녹음 음원 대량 다운로드는 Cache Storage가 아니라 IndexedDB에 저장한다. Cache Storage에 수천 엔트리가 쌓이면 iOS 부팅이 느려져 흰 화면이 생긴다.
 - 오프라인에서 한 번 재생한 음성이 다시 재생되는지 확인한다.
 
 ## 음성 설정

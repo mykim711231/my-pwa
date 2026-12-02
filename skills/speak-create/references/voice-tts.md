@@ -65,7 +65,9 @@
 ## 오프라인 캐시
 
 - TTS 파일을 앱 precache에 넣지 않습니다. 음원 수가 많아 수백 MB가 될 수 있으므로 `tts/*.mp3`는 `CacheFirst` 런타임 캐시로 둡니다.
-- `tts` 캐시는 `rangeRequests`와 상태 코드 `0, 200`을 허용하고, 전체 음원 수보다 충분히 큰 `maxEntries`를 둡니다. 앱별 음원 목록은 `data/{언어}-tts-manifest.json`으로 관리합니다.
+- **녹음 음원 대량 다운로드(오프라인용 수천~2만 개)는 Cache Storage가 아니라 IndexedDB(Blob)에 저장합니다.** Cache Storage에 수천 엔트리가 쌓이면 iOS PWA의 서비스 워커·기동이 느려져 부팅 흰 화면이 수십 초 지연됩니다. 실측: EngSpeak 18,217 / JapanSpeak 19,957개를 Cache Storage에 넣자 부팅이 느려졌고, 음원을 지우면 바로 빨라졌습니다.
+- 재생용 `tts` 캐시(`CacheFirst`)는 `rangeRequests`와 상태 코드 `0, 200`을 허용하고 **작은 `maxEntries`** 로 제한합니다. 대량 다운로드가 이 캐시를 채우지 않게 합니다. 앱별 음원 목록은 `data/{언어}-tts-manifest.json`으로 관리합니다.
+- 기존 Cache Storage 음원은 IndexedDB로 이전한 뒤 `caches.delete()`로 캐시를 지웁니다.
 - 음성을 다시 생성하면 매니페스트와 파일 해시가 바뀌므로, 이전 캐시가 남아 잘못 재생되지 않는지 확인합니다.
 - 온라인에서 한 번 재생한 음성이 오프라인에서도 재생되는지, 앱 업데이트 후 새 음원이 반영되는지 확인합니다.
 

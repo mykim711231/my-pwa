@@ -29,6 +29,7 @@
 - `app/index.html`에 인라인 부트 스플래시를 둡니다. 첫 화면은 JS·서비스 워커가 준비되기 전에도 HTML만으로 그려져야 합니다.
 - precache는 앱 셸(JS·CSS·HTML·아이콘)과 `offlineFiles`의 최소 파일로 제한합니다. 앱 셸 precache가 1MB를 크게 넘으면 무엇이 들어갔는지 확인하고, 2MB를 넘으면 큰 데이터·음원을 런타임 캐시로 옮깁니다.
 - `data/*.json`은 `StaleWhileRevalidate`, `tts/*.mp3`는 `CacheFirst`로 런타임 캐시합니다. 첫 온라인 방문 뒤 오프라인에서 열리는지 확인합니다.
+- 음성·대용량 파일의 **일괄 다운로드(수천~2만 개)는 Cache Storage가 아니라 IndexedDB**에 저장합니다. Cache Storage에 수천 엔트리가 쌓이면 iOS PWA 기동이 느려져 흰 화면이 생깁니다. Cache Storage는 앱 셸 precache와 재생용 소량 LRU로 제한합니다.
 - 서비스 워커 등록과 오프라인 준비는 첫 렌더 뒤 `requestIdleCallback`(미지원 시 1.2초 지연)으로 시작합니다. 첫 화면을 막지 않습니다.
 - 홈이 아닌 무거운 화면은 `React.lazy`와 `Suspense`로 나눕니다. 초기 번들에 모든 학습·검색 화면을 넣지 않습니다.
 - 앱이 시작할 때 전체 교재 본문을 기다리지 않습니다. 메타데이터를 먼저 읽고 본문·검색 인덱스는 해당 화면에서 불러옵니다.

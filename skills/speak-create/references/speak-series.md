@@ -33,6 +33,7 @@
 - 검증: 빌드 엔트리에서 `.mp3` 문자열 0회, `speechSynthesis` 0회, 엔트리 gzip 크기와 precache 목록을 확인합니다.
 - 오프라인 코어 데이터는 매 실행마다 재다운로드·재기록하지 않습니다. `__APP_VERSION__-__APP_BUILD__`를 캐시 버전 키로 저장해 버전이 바뀔 때만 갱신합니다. 실측: JapanSpeak 코어 17MB, EngSpeak 9.4MB, ChinSpeak 6.5MB를 매 부팅 재기록해 iPhone 콜드 스타트가 20초까지 늘어났습니다.
 - 녹음 음원(recorded) 자동 다운로드는 부팅에서 분리합니다. `shouldDownloadAudio()`가 참이어도 첫 사용자 상호작용(pointerdown/keydown) 이후에만 `resumeOfflineDownload()`를 시작합니다. 실측: 녹음 음원 수 ChinSpeak 13,553 / EngSpeak 18,217 / JapanSpeak 19,957.
+- 녹음 음원 대량 다운로드는 Cache Storage가 아니라 IndexedDB에 저장합니다. Cache Storage에 수천 엔트리가 쌓이면 iOS 부팅 흰 화면이 수십 초 지연됩니다. 기존 Cache Storage 음원은 IndexedDB로 이전한 뒤 캐시를 삭제합니다.
 
 ## 학습 재생
 
