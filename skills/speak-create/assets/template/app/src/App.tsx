@@ -274,13 +274,13 @@ function Settings({ content }: { content: Content }) {
     return () => { active = false; };
   }, [content]);
   const voiceList = (locale: string) => voicesFor(locale);
-  const voice = (korean: boolean) => {
+  const voice = (korean: boolean, speaker: 'A' | 'B' = 'A') => {
     const rate = korean ? 'koreanRate' : 'nativeRate';
-    const picker = korean ? 'koreanVoice' : 'nativeVoice';
+    const picker = korean ? 'koreanVoice' : speaker === 'B' ? 'nativeVoiceB' : 'nativeVoice';
     const locale = korean ? 'ko-KR' : content.course.locale;
     const first = sampleLesson?.basic[0];
     const sample = korean ? first?.ko ?? '' : first?.text ?? '';
-    const name = korean ? '한국어' : content.course.language;
+    const name = korean ? '한국어' : `${content.course.language} ${speaker}`;
     return <>
       <label>{name} 속도 · {options[rate].toFixed(2)}×
         <input aria-label={`${name} 속도`} type="range" min="0.6" max="1.4" step="0.05" value={options[rate]}
@@ -291,7 +291,7 @@ function Settings({ content }: { content: Content }) {
         {voiceList(locale).map((item) => <option key={item.voiceURI} value={item.voiceURI}>{voiceLabel(item)}</option>)}
       </select></label>
       {voiceList(locale).length === 0 && <p>기기 설정에서 {name} 음성을 설치해 주세요.</p>}
-      <button type="button" disabled={!sample} onClick={async () => { setNotice(await speak(sample, locale, korean) ? '' : '선택한 음성을 재생하지 못했어요.'); }}>{name} 미리 듣기</button>
+      <button type="button" disabled={!sample} onClick={async () => { setNotice(await speak(sample, locale, korean, speaker) ? '' : '선택한 음성을 재생하지 못했어요.'); }}>{name} 미리 듣기</button>
     </>;
   };
   return <>
@@ -301,7 +301,11 @@ function Settings({ content }: { content: Content }) {
       <label className="switch"><input type="checkbox" checked={options.showReading} onChange={(event) => option('showReading', event.currentTarget.checked)} /> 발음 표기</label>
       <label className="switch"><input type="checkbox" checked={options.autoplay} onChange={(event) => option('autoplay', event.currentTarget.checked)} /> 플래시카드 자동 음성 재생</label>
     </section>
-    <section className="card stack"><h2>원문 음성</h2>{voice(false)}</section>
+    <section className="card stack"><h2>원문 음성</h2>
+      <label className="switch"><input type="checkbox" checked={options.splitSpeakers} onChange={(event) => option('splitSpeakers', event.currentTarget.checked)} /> A/B 화자 분리</label>
+      {voice(false, 'A')}
+      {options.splitSpeakers && voice(false, 'B')}
+    </section>
     <section className="card stack"><h2>한국어 뜻 읽기</h2>
       <label className="switch"><input type="checkbox" checked={options.lessonKorean} onChange={(event) => option('lessonKorean', event.currentTarget.checked)} /> 교재 전체 듣기</label>
       <label className="switch"><input type="checkbox" checked={options.studyKorean} onChange={(event) => option('studyKorean', event.currentTarget.checked)} /> 10분 데일리·편하게 듣기</label>

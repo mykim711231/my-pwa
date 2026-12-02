@@ -38,12 +38,14 @@ export function findVoice(choices: SpeechSynthesisVoice[], uri: string): SpeechS
   return choices.find((voice) => voice.name.length >= 2 && target.includes(voice.name.toLowerCase()));
 }
 
-export function speak(text: string, locale: string, korean = false): Promise<boolean> {
+export function speak(text: string, locale: string, korean = false, speaker = 'A'): Promise<boolean> {
   stopSpeech();
   if (document.hidden || !window.speechSynthesis || !text.trim()) return Promise.resolve(false);
   const settings = useLearning.getState().options;
   const choices = voicesFor(locale).filter((voice) => navigator.onLine || voice.localService);
-  const wanted = korean ? settings.koreanVoice : settings.nativeVoice;
+  const wanted = korean ? settings.koreanVoice
+    : speaker === 'B' && settings.splitSpeakers ? settings.nativeVoiceB || settings.nativeVoice
+      : settings.nativeVoice;
   const choice = findVoice(choices, wanted) ?? choices[0];
   return new Promise((resolve) => {
     const phrase = new SpeechSynthesisUtterance(text);
@@ -103,7 +105,7 @@ export function usePlayback(locale: string) {
           if (recall) await playbackDelay(1600, signal);
           if (signal.aborted) return;
           if (recall) setPosition({ index, count: lines.length, pass, reveal: true });
-          const ok = await speak(line.text, locale);
+          const ok = await speak(line.text, locale, false, line.speaker);
           if (signal.aborted) return;
           if (!ok) {
             setError('원문 음성을 재생하지 못했어요. 설정에서 음성을 확인해 주세요.');

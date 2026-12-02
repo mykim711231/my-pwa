@@ -88,7 +88,8 @@ export function targetLines(lesson: Lesson, target: Target): Line[] {
   return target === 'all' ? [...lesson.basic, ...lesson.applied, ...lesson.phrases] : lesson[target];
 }
 export const defaultOptions = {
-  nativeRate: 1, koreanRate: 1, nativeVoice: '', koreanVoice: '',
+  nativeRate: 1, koreanRate: 1, nativeVoice: '', nativeVoiceB: '', koreanVoice: '',
+  splitSpeakers: true,
   lessonKorean: true, studyKorean: false, autoplay: false, showReading: true,
 };
 type Options = typeof defaultOptions;
@@ -139,10 +140,12 @@ export async function restoreBackup(file: File, content: Content) {
     if (typeof data.options?.[key] !== 'string') throw new Error('저장한 음성을 확인해 주세요.');
     options[key] = data.options[key];
   }
+  if (typeof data.options?.nativeVoiceB === 'string') options.nativeVoiceB = data.options.nativeVoiceB;
   for (const key of ['lessonKorean', 'studyKorean', 'autoplay', 'showReading'] as const) {
     if (typeof data.options?.[key] !== 'boolean') throw new Error('저장한 학습 설정을 확인해 주세요.');
     options[key] = data.options[key];
   }
+  if (typeof data.options?.splitSpeakers === 'boolean') options.splitSpeakers = data.options.splitSpeakers;
   if (!Array.isArray(data.completed) || !data.completed.every(validId) || (data.last !== '' && !validId(data.last))
     || !data.cards || typeof data.cards !== 'object' || Array.isArray(data.cards) ||
     !Object.values(data.cards).every((due) => typeof due === 'number' && Number.isFinite(due) && due >= 0) ||
