@@ -1,0 +1,4 @@
+interface:
+  display_name: "Speak 품질 보증"
+  short_description: "Speak 시리즈 콘텐츠·화면·단어장·TTS 품질 검증"
+  default_prompt: "$speak-quality로 새 Speak 시리즈의 콘텐츠와 화면 품질을 검증해 줘."

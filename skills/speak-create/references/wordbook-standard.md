@@ -64,17 +64,17 @@ type Sense = {
 - 공유 범위는 스키마·표시 순서·검증 규칙·음성 포맷이다.
 - ID는 `chinspeak:...`, `chintalk:...`, `smcb:...`처럼 네임스페이스를 쓴다. ChinWord는 별도 트랙에서 `chinword:...`를 쓴다.
 
-## 현재 speak-create 템플릿 상태
+## 현재 구현 상태
 
-템플릿은 `id`, `senses`, `source`, `etymology`, `status`를 생성하고 단어장 UI에서 순서대로 표시한다.
+ChinSpeak·JapanSpeak·EngSpeak는 `Doc/Dictionary/dict-*.md`를 단일 원본으로 사용하고, 빌드 시 JSON으로 변환한다. 사전 커버리지 게이트와 `dict-exceptions.json` 예외, 표제어·읽기·뜻·출처·음성 검증을 사용한다. `related`와 안정적인 authored ID도 표준에 포함한다.
 
-아직 템플릿에 없는 것:
+신규 `speak-create` 템플릿에 아직 반영해야 할 것:
 
 - `Doc/Dictionary/dict-*.md` 파서와 빌드 변환
 - 단어 필수 음성의 실제 생성·검증
-- `related`
+- `related`와 안정적인 authored ID
+- 사전 커버리지 게이트와 예외 파일
 - 음성 누락 검증
-- 편집 후에도 안정적인 authored ID (현재 ID는 표제어에서 파생됨)
 
 ## 적용 완료 조건
 
