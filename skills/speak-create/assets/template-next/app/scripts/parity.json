@@ -1,0 +1,130 @@
+{
+  "routes": [
+    "/",
+    "/onboarding",
+    "/path",
+    "/lesson/:id",
+    "/lesson/:id/practice",
+    "/lesson/:id/mastery",
+    "/study",
+    "/flashcards",
+    "/review",
+    "/daily",
+    "/passive",
+    "/mastery",
+    "/search",
+    "/dictionary",
+    "/pronunciation",
+    "/settings",
+    "/settings/about",
+    "/help"
+  ],
+  "files": [
+    "src/lang/config.ts",
+    "src/lang/reading.ts",
+    "src/lang/ruby.ts",
+    "src/lang/stress.ts",
+    "src/lang/tone.ts",
+    "src/lang/pronunciation.ts",
+    "src/lang/pronunciation-types.ts",
+    "src/components/WordSheet.tsx",
+    "src/components/WordText.tsx",
+    "src/components/ShadowPractice.tsx",
+    "src/components/BottomNav.tsx",
+    "src/components/TopBar.tsx",
+    "src/components/AppUpdate.tsx",
+    "src/components/BackupSettings.tsx",
+    "src/components/OfflineAudioSettings.tsx",
+    "src/components/VoiceSetupCard.tsx",
+    "src/components/InstallModal.tsx",
+    "src/hooks/useShadowRecording.ts",
+    "src/hooks/usePlaybackFollow.ts",
+    "src/hooks/useListeningTarget.ts",
+    "src/hooks/useLessonRange.ts",
+    "src/hooks/useResumeNav.ts",
+    "src/stores/useSettingsStore.ts",
+    "src/stores/useProgressStore.ts",
+    "src/stores/useReviewStore.ts",
+    "src/stores/useFlashcardStore.ts",
+    "src/stores/useOfflineStore.ts",
+    "src/lib/tts.ts",
+    "src/lib/contentLoader.ts",
+    "src/lib/dictionary.ts",
+    "src/lib/wordLookup.ts",
+    "src/lib/backup.ts",
+    "src/lib/offlineAudio.ts",
+    "src/lib/pwa.ts",
+    "scripts/content.mjs",
+    "scripts/adapter.mjs",
+    "scripts/build-content.mjs",
+    "scripts/dictionary.mjs",
+    "scripts/build-tts.mjs",
+    "scripts/verify-tts.mjs",
+    "scripts/verify-content.mjs",
+    "scripts/verify-dict.mjs",
+    "scripts/audio-catalog.mjs",
+    "scripts/course-config.mjs",
+    "public/icons/icon.svg",
+    "scripts/verify-release.mjs",
+    "src/components/DraftBanner.tsx"
+  ],
+  "settingsSections": [
+    "화면",
+    "학습",
+    "플래시카드",
+    "음성 재생 방식",
+    "음성 (TTS)",
+    "한국어 뜻 읽기",
+    "앱 업데이트",
+    "자동 설치·오프라인 저장",
+    "권별 녹음 음원",
+    "학습 진행상황 백업",
+    "저장 공간",
+    "정보"
+  ],
+  "scripts": [
+    "dev",
+    "build",
+    "preview",
+    "build:content",
+    "build:tts",
+    "verify:tts",
+    "verify:content",
+    "verify:dict",
+    "verify:parity",
+    "verify:release"
+  ],
+  "coreAllow": [
+    "src/lib/voiceList.ts"
+  ],
+  "coreForbidden": [
+    "EngSpeak|JapanSpeak|ChinSpeak|ChinTalk|ChinWord|SpeakJapanese",
+    "[぀-ヿ一-鿿]"
+  ],
+  "builtData": [
+    "lessons-meta.json",
+    "lessons-vol1.json",
+    "vocabulary-groups.json",
+    "word-index.json",
+    "expression-index.json",
+    "course.json",
+    "common-words.json",
+    "{code}-tts-manifest.json",
+    "review.json"
+  ],
+  "referenceExempt": {
+    "routes": [
+      "/kana"
+    ],
+    "pages": [
+      "KanaPage.tsx"
+    ],
+    "settingsSections": []
+  },
+  "builtIcons": [
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+    "{appId}-qr.svg"
+  ]
+}

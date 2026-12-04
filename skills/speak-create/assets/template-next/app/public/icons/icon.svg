@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="@@APP_NAME@@">
+  <rect width="512" height="512" fill="@@BRAND_COLOR@@"/>
+  <text x="256" y="236" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="112" font-weight="700" fill="#fff">Speak</text>
+  <rect x="196" y="262" width="120" height="4" fill="#fff"/>
+  <text x="256" y="360" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="84" font-weight="700" fill="#fff">@@LANG_EN@@</text>
+</svg>

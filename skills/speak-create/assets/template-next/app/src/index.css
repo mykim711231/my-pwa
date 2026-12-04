@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --fs: 1;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-target: @@FONT_TARGET@@;
+}
+
+html { font-size: calc(16px * var(--fs)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { @apply bg-paper text-slate-900 antialiased; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+
+html[data-bluelight] body::after {
+  content: ""; position: fixed; inset: 0; z-index: 2147483647;
+  pointer-events: none; mix-blend-mode: multiply;
+}
+html[data-bluelight="1"] body::after { background: rgb(255 242 226); }
+html[data-bluelight="2"] body::after { background: rgb(255 230 204); }
+html[data-bluelight="3"] body::after { background: rgb(255 214 172); }
+
+/* 화면 테마 — 공통 밝기/배경만 부드럽게 바꾼다. */
+html[data-theme="sepia"] body { background-color: #f4ead8 !important; color: #3f3428 !important; }
+html[data-theme="sepia"] .bg-paper, html[data-theme="sepia"] .bg-white { background-color: #fff8eb !important; }
+html[data-theme="sepia"] .bg-slate-50, html[data-theme="sepia"] .bg-slate-100 { background-color: #f0e3c8 !important; }
+html[data-theme="sepia"] .text-slate-900, html[data-theme="sepia"] .text-slate-800 { color: #3f3428 !important; }
+html[data-theme="sepia"] .text-slate-700, html[data-theme="sepia"] .text-slate-600 { color: #5c4b37 !important; }
+html[data-theme="sepia"] .text-slate-500, html[data-theme="sepia"] .text-slate-400 { color: #806b50 !important; }
+html[data-theme="sepia"] .border-slate-200, html[data-theme="sepia"] .border-slate-300 { border-color: #d8c3a0 !important; }
+
+html[data-theme="dark"] body { background-color: #0f172a !important; color: #e2e8f0 !important; }
+html[data-theme="dark"] .bg-paper, html[data-theme="dark"] .bg-white { background-color: #1e293b !important; }
+html[data-theme="dark"] .bg-slate-50, html[data-theme="dark"] .bg-slate-100 { background-color: #172033 !important; }
+html[data-theme="dark"] .bg-slate-200 { background-color: #334155 !important; }
+html[data-theme="dark"] .text-slate-900, html[data-theme="dark"] .text-slate-800 { color: #e2e8f0 !important; }
+html[data-theme="dark"] .text-slate-700, html[data-theme="dark"] .text-slate-600 { color: #cbd5e1 !important; }
+html[data-theme="dark"] .text-slate-500, html[data-theme="dark"] .text-slate-400 { color: #94a3b8 !important; }
+html[data-theme="dark"] .border-slate-200, html[data-theme="dark"] .border-slate-300 { border-color: #334155 !important; }
+html[data-theme="dark"] .bg-brand-50, html[data-theme="dark"] .bg-brand-100 { background-color: @@BRAND_DARK_BG@@ !important; }
+html[data-theme="dark"] .text-brand, html[data-theme="dark"] .text-brand-700 { color: @@BRAND_DARK_TEXT@@ !important; }
+html[data-theme="dark"] [data-app-header] { background-color: rgba(15, 23, 42, 0.95) !important; }
+html[data-theme="sepia"] [data-app-header] { background-color: rgba(244, 234, 216, 0.95) !important; }
+html[data-theme="dark"] .bg-amber-50 { background-color: #422006 !important; color: #fde68a !important; }
+html[data-theme="dark"] .bg-red-50 { background-color: #450a0a !important; }
+
+@layer components {
+  .reading-target { @apply font-target text-xl sm:text-2xl leading-snug; overflow-wrap: anywhere; }
+  .reading-ko { @apply text-base leading-relaxed text-slate-700; }
+  .card { @apply rounded-2xl border border-slate-200 bg-white p-4; }
+}
+
+:focus-visible { outline: 2px solid theme('colors.brand.DEFAULT'); outline-offset: 2px; }
+[data-expression-match] { outline: 2px solid theme('colors.brand.DEFAULT'); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* 루비(한자 위 발음): 글줄이 겹치지 않게 여유를 주고, 발음은 본문보다 작게. */
+.font-target ruby { ruby-position: over; }
+/* 오른쪽→왼쪽 학습 언어: 목표어 요소의 방향을 rtl로 둔다. 한국어 UI는 건드리지 않는다. */
+html[data-target-rtl='true'] [lang]:not([lang='ko']):not(html) { direction: rtl; unicode-bidi: isolate; text-align: start; }
+.font-target:has(ruby) { line-height: 2.4; }
+.font-target rt { font-size: 0.7em; line-height: 1.1; color: rgb(71 85 105); font-weight: 500; user-select: none; letter-spacing: 0.01em; padding: 0 0.2em; }
+html[data-theme="dark"] .font-target rt { color: rgb(203 213 225); }

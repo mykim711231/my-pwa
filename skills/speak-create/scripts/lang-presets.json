@@ -1,0 +1,98 @@
+{
+  "de": {
+    "en": "German",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "ipa",
+    "readingLabel": "IPA",
+    "rubyMode": "none",
+    "wordBreak": "space",
+    "dialogueReading": false
+  },
+  "ja": {
+    "en": "Japanese",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "plain",
+    "readingLabel": "가나",
+    "rubyMode": "kana",
+    "wordBreak": "segmenter"
+  },
+  "zh": {
+    "en": "Chinese",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "plain",
+    "readingLabel": "병음",
+    "rubyMode": "pinyin",
+    "wordBreak": "segmenter"
+  },
+  "en": {
+    "en": "English",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "ipa",
+    "readingLabel": "IPA",
+    "rubyMode": "none",
+    "wordBreak": "space",
+    "dialogueReading": false
+  },
+  "fr": {
+    "en": "French",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "ipa",
+    "readingLabel": "IPA",
+    "rubyMode": "none",
+    "wordBreak": "space",
+    "dialogueReading": false
+  },
+  "es": {
+    "en": "Spanish",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "ipa",
+    "readingLabel": "IPA",
+    "rubyMode": "none",
+    "wordBreak": "space",
+    "dialogueReading": false
+  },
+  "ru": {
+    "en": "Russian",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "mixed",
+    "readingLabel": "로마자·IPA",
+    "rubyMode": "none",
+    "wordBreak": "space",
+    "dialogueReading": false
+  },
+  "id": {
+    "en": "Indonesian",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "ipa",
+    "readingLabel": "IPA",
+    "rubyMode": "none",
+    "wordBreak": "space",
+    "dialogueReading": false
+  },
+  "vi": {
+    "en": "Vietnamese",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "ipa",
+    "readingLabel": "IPA",
+    "rubyMode": "none",
+    "wordBreak": "space",
+    "dialogueReading": false
+  },
+  "th": {
+    "en": "Thai",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "plain",
+    "readingLabel": "로마자·성조",
+    "rubyMode": "none",
+    "wordBreak": "segmenter"
+  },
+  "ar": {
+    "rtl": true,
+    "en": "Arabic",
+    "fontTarget": "system-ui,sans-serif",
+    "readingStyle": "plain",
+    "readingLabel": "하라카트·로마자",
+    "rubyMode": "none",
+    "wordBreak": "space"
+  }
+}

@@ -1,0 +1,152 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type FontSize = 'md' | 'lg' | 'xl';
+export const THEMES = ['light', 'sepia', 'dark', 'system'] as const;
+type Theme = typeof THEMES[number];
+export const WARMTH_LEVELS = [0, 1, 2, 3] as const;
+export const STUDY_LEVELS = [0, 1, 2, 3, 4] as const;
+type BlueLight = typeof WARMTH_LEVELS[number];
+type StudyLevel = typeof STUDY_LEVELS[number];
+
+export type SettingsData = {
+  showTarget: boolean;
+  showKo: boolean;
+  showChunks: boolean;
+  /** 단어장·단어 시트·플래시카드의 발음. */
+  showIpa: boolean;
+  /** 대화 본문의 발음(병음·가나·로마자). LANG.dialogueReading인 언어에서만 쓴다. */
+  showDialogueReading: boolean;
+  /** 레벨이 오를수록 본문 발음을 줄인다: 1·2레벨 표시, 3레벨 줄마다 눌러서 보기, 4레벨 숨김. */
+  fadeReading: boolean;
+  theme: Theme;
+  keepAwake: boolean;
+  ttsVolume: number;
+  wifiOnlyDownloads: boolean;
+  autoDownload: boolean;
+  onboarded: boolean;
+  installDismissedAt: number;
+  fontSize: FontSize;
+  blueLight: BlueLight;
+  level: StudyLevel;
+  flashcardAutoPlay: boolean;
+  rate: number;
+  voiceMode: 'device' | 'recorded';
+  deviceAB: boolean;
+  voiceUri: string | null;
+  voiceUriB: string | null;
+  readKoreanInLessons: boolean;
+  readKoreanInPractice: boolean;
+  koreanVoiceUri: string | null;
+  koreanRate: number;
+  koOrder: 'after' | 'before';
+};
+
+export const KOREAN_AUDIO_DEFAULTS = {
+  readKoreanInLessons: true,
+  readKoreanInPractice: true,
+  koreanVoiceUri: null,
+  koreanRate: 1,
+  koOrder: 'after' as 'after' | 'before',
+};
+
+export const STUDY_SETTING_DEFAULTS = {
+  showIpa: true,
+  showDialogueReading: true,
+  fadeReading: false,
+  theme: 'light' as Theme,
+  keepAwake: false,
+  ttsVolume: 1,
+  wifiOnlyDownloads: false,
+  autoDownload: true,
+  onboarded: false,
+  installDismissedAt: 0,
+  blueLight: 0 as BlueLight,
+  level: 0 as StudyLevel,
+  flashcardAutoPlay: true,
+};
+
+export const PLAYBACK_RATE_RANGE = { min: 0.6, max: 1.4, step: 0.05 };
+
+export function isPlaybackRate(value: unknown): value is number {
+  const { min, max, step } = PLAYBACK_RATE_RANGE;
+  if (typeof value !== 'number' || value < min || value > max) return false;
+  const steps = (value - min) / step;
+  return Math.abs(steps - Math.round(steps)) < 1e-9;
+}
+
+type S = SettingsData & {
+  setVoiceMode: (v: 'device' | 'recorded') => void;
+  setDeviceAB: (v: boolean) => void;
+  setVoiceUri: (v: string | null) => void;
+  setVoiceUriB: (v: string | null) => void;
+  setKoreanVoiceUri: (v: string | null) => void;
+  setKoreanRate: (v: number) => void;
+  setKoOrder: (v: 'after' | 'before') => void;
+  toggle: (k: 'showTarget' | 'showKo' | 'showChunks' | 'showIpa' | 'showDialogueReading' | 'fadeReading' | 'flashcardAutoPlay' | 'readKoreanInLessons' | 'readKoreanInPractice') => void;
+  setFontSize: (v: FontSize) => void;
+  setBlueLight: (v: BlueLight) => void;
+  setLevel: (v: StudyLevel) => void;
+  setTheme: (v: Theme) => void;
+  setKeepAwake: (v: boolean) => void;
+  setTtsVolume: (v: number) => void;
+  setWifiOnlyDownloads: (v: boolean) => void;
+  setAutoDownload: (v: boolean) => void;
+  setOnboarded: (v: boolean) => void;
+  dismissInstall: () => void;
+  resetSettings: () => void;
+  setRate: (v: number) => void;
+};
+
+export const useSettingsStore = create<S>()(
+  persist(
+    (set) => ({
+      showTarget: true,
+      showKo: true,
+      showChunks: false,
+      fontSize: 'md',
+      rate: 1,
+      voiceMode: 'device',
+      deviceAB: true,
+      ...KOREAN_AUDIO_DEFAULTS,
+      ...STUDY_SETTING_DEFAULTS,
+      setVoiceMode: (voiceMode) => set({ voiceMode }),
+      setDeviceAB: (deviceAB) => set({ deviceAB }),
+      voiceUri: null,
+      setVoiceUri: (voiceUri) => set({ voiceUri }),
+      voiceUriB: null,
+      setVoiceUriB: (voiceUriB) => set({ voiceUriB }),
+      setKoreanVoiceUri: (koreanVoiceUri) => set({ koreanVoiceUri }),
+      setKoreanRate: (koreanRate) => set({ koreanRate }),
+      setKoOrder: (koOrder) => set({ koOrder }),
+      toggle: (k) => set((s) => ({ [k]: !s[k] }) as Partial<S>),
+      setFontSize: (fontSize) => set({ fontSize }),
+      setBlueLight: (blueLight) => set({ blueLight }),
+      setLevel: (level) => set({ level }),
+      setTheme: (theme) => set({ theme }),
+      setKeepAwake: (keepAwake) => set({ keepAwake }),
+      setTtsVolume: (ttsVolume) => set({ ttsVolume }),
+      setWifiOnlyDownloads: (wifiOnlyDownloads) => set({ wifiOnlyDownloads }),
+      setAutoDownload: (autoDownload) => set({ autoDownload }),
+      setOnboarded: (onboarded) => set({ onboarded }),
+      dismissInstall: () => set({ installDismissedAt: Date.now() }),
+      resetSettings: () => set((state) => ({ showTarget: true, showKo: true, showChunks: false, fontSize: 'md', ...STUDY_SETTING_DEFAULTS, ...KOREAN_AUDIO_DEFAULTS, rate: 1, voiceMode: 'device', deviceAB: true, voiceUri: null, voiceUriB: null, onboarded: state.onboarded, installDismissedAt: state.installDismissedAt, autoDownload: state.autoDownload })),
+      setRate: (rate) => set({ rate }),
+    }),
+    {
+      name: '@@APP_ID@@-settings',
+      version: 4,
+      migrate: (persisted) => {
+        const state = (persisted ?? {}) as Partial<S>;
+        return {
+          ...state,
+          theme: state.theme === 'system' || !state.theme ? 'light' : state.theme,
+          // 발음 토글이 둘로 갈렸다. 예전에 발음을 껐다면 본문도 꺼진 채로 둔다.
+          showDialogueReading: state.showDialogueReading ?? state.showIpa ?? true,
+          deviceAB: state.deviceAB ?? true,
+          voiceUriB: state.voiceUriB ?? null,
+        } as S;
+      },
+    },
+  ),
+);
