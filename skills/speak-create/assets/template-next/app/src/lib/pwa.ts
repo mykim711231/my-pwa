@@ -33,9 +33,24 @@ async function refreshCoreStatus(): Promise<void> {
   } catch { useOfflineStore.setState({ core: 'idle' }); }
 }
 
+let manualHold = 0;
+
 function shouldDownloadAudio(): boolean {
   const { voiceMode, autoDownload } = useSettingsStore.getState();
-  return voiceMode === 'recorded' && autoDownload;
+  return manualHold === 0 && voiceMode === 'recorded' && autoDownload;
+}
+
+/** 권별·전체 수동 작업 동안 자동 저장을 멈춘다(같은 파일 중복 다운로드, 삭제 직후 재다운로드 방지). */
+export async function holdOfflineDownload(): Promise<void> {
+  manualHold++;
+  controller?.abort();
+  await running;
+}
+
+export function releaseOfflineDownload(): void {
+  manualHold = Math.max(0, manualHold - 1);
+  if (manualHold === 0 && shouldDownloadAudio()) void resumeOfflineDownload();
+  else if (manualHold === 0) useOfflineStore.setState({ audio: navigator.onLine ? 'paused' : 'offline' });
 }
 
 export function resumeOfflineDownload(): Promise<void> {

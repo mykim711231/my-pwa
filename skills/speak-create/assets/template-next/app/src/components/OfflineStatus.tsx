@@ -7,13 +7,14 @@ export default function OfflineStatus({ compact = false }: { compact?: boolean }
   const { voiceMode, autoDownload, setAutoDownload } = useSettingsStore();
   const recorded = voiceMode === 'recorded';
   if (compact && (s.core === 'unsupported' || s.core === 'idle') && !s.playbackError && !s.updateReady) return null;
-  if (compact && s.core === 'ready' && (!recorded || s.audio === 'ready' || !autoDownload) && !s.updateReady && !s.playbackError) return null;
+  if (compact && s.core === 'ready' && (!recorded || s.audio === 'ready') && !s.updateReady && !s.playbackError) return null;
   const message = s.core === 'idle' ? '교재·단어장은 처음 사용할 때 자동 저장해요.'
     : s.core === 'preparing' ? '전권 교재·단어장을 자동 저장하고 있어요.'
     : s.core === 'error' ? '교재 자동 저장을 마치지 못했어요. 연결 후 다시 시도해 주세요.'
       : s.core === 'unsupported' ? '이 브라우저에서는 오프라인 자동 저장을 사용할 수 없어요.'
         : !recorded ? '교재·단어장 저장 완료. 기기 음성을 사용하며 녹음 음원은 자동으로 받지 않아요.'
           : s.audio === 'ready' ? '교재·단어장·녹음 음원이 모두 저장됐어요.'
+          : recorded && !autoDownload && s.audio !== 'downloading' ? '녹음 음성은 음원을 저장해 두어야 오프라인에서도 들려요. 저장하지 않은 음원은 인터넷에 연결돼 있을 때만 재생돼요.'
           : s.audio === 'downloading' ? '녹음 음원을 자동 저장하고 있어요. 앱을 열어 두세요.'
             : s.audio === 'error' ? '받지 못한 음원이 있어요. 다시 받으면 이어서 저장해요.'
               : s.audio === 'offline' ? '저장한 자료로 학습할 수 있어요. 연결되면 자동 저장을 이어가요.'
@@ -33,6 +34,7 @@ export default function OfflineStatus({ compact = false }: { compact?: boolean }
       <div className="mt-2 flex flex-wrap gap-3 text-xs text-brand">
         {s.core === 'error' && <button type="button" onClick={() => void import('../lib/pwa').then((m) => m.retryOfflineSetup())}>교재 다시 저장</button>}
         {recorded && s.core === 'ready' && s.audio === 'error' && <button type="button" onClick={() => { setAutoDownload(true); void import('../lib/pwa').then((m) => m.resumeOfflineDownload()); }}>음원 다시 받기</button>}
+        {recorded && !autoDownload && <button type="button" onClick={() => { setAutoDownload(true); void import('../lib/pwa').then((m) => m.resumeOfflineDownload()); }}>음원 저장 시작</button>}
         {recorded && s.audio === 'downloading' && <button type="button" onClick={() => setAutoDownload(false)}>저장 일시 중지</button>}
       </div>
     </div>
