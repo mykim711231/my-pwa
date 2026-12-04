@@ -46,6 +46,28 @@
 | 기타 Android · Chrome | 접근성의 TTS 출력에서 제공되는 Google 또는 제조사 엔진의 해당 언어 음성 데이터를 설치한다. | 엔진의 번호식 음성 이름은 미리 듣기로 비교한다. 다운로드한 음성도 앱에서 비행기 모드로 확인한다. [Google Android TTS 설정](https://support.google.com/accessibility/android/answer/6006983) |
 | PC · Windows Edge·Chrome / macOS Safari·Chrome | Windows는 OS 음성 팩, macOS는 손쉬운 사용에서 내려받은 음성을 먼저 확인한다. Windows에서 앱에 노출되면 미국 영어 Jenny/Guy, 일본어 Nanami/Keita, 프랑스어 Denise/Henri를 비교 후보로 쓴다. | Windows 내레이터 목록과 웹 앱의 음성 목록은 따로 확인한다. 원격 음성을 고른 경우 연결 끊김 때 MP3 또는 설치 음성으로 전환되는지 확인한다. [Windows 음성 목록](https://support.microsoft.com/en-au/accessibility/windows/narrator/appendix-a-supported-languages-and-voices) · [macOS 음성 설정](https://support.apple.com/en-mo/guide/mac-help/mchlp2290/mac) |
 
+### Windows 11에서 추가할 언어와 TTS
+
+**설정 → 시간 및 언어 → 언어 및 지역 → 기본 설정 언어 → 언어 추가**에서 아래 이름을 검색한다. Windows와 Microsoft Store 앱을 한국어로 사용하려면 한국어를 기본 설정 언어 맨 위에 두고, 추가하는 언어의 **Windows 표시 언어로 설정** 옵션은 해제한다. 국가 또는 지역은 기존 설정을 유지한다. [Microsoft Windows 언어 설정](https://support.microsoft.com/en-gb/windows/hardware/input-devices/manage-the-language-and-keyboard-input-layout-settings-in-windows)
+
+| 앱 | Windows에서 선택할 언어 | Windows 음성 로케일 |
+|---|---|---|
+| `SpeakArabic` | 아랍어(사우디아라비아) | `ar-SA` |
+| `SpeakChinese` | 중국어 간체(중국) | `zh-CN` |
+| `SpeakEnglish` | 영어(미국) | `en-US` |
+| `SpeakFrench` | 프랑스어(프랑스) | `fr-FR` |
+| `SpeakGerman` | 독일어(독일) | `de-DE` |
+| `SpeakIndonesian` | 인도네시아어(인도네시아) | `id-ID` |
+| `SpeakJapanese` | 일본어(일본) | `ja-JP` |
+| `SpeakRussian` | 러시아어(러시아) | `ru-RU` |
+| `SpeakSpanish` | 스페인어(멕시코) | `es-MX` |
+| `SpeakThai` | 태국어(태국) | `th-TH` |
+| `SpeakVietnamese` | 베트남어(베트남) | `vi-VN` |
+
+- `SpeakSpanish`의 교재 표준은 중립 라틴아메리카 스페인어(`es-419`)다. Windows에서 이 앱의 원문 음성을 설치할 때는 멕시코 음성(`es-MX`)을 사용한다. 한국어 뜻 듣기를 사용할 때는 한국어(`ko-KR`) 음성을 별도로 확인한다. [Microsoft Windows 지원 음성 목록](https://support.microsoft.com/ko-kr/accessibility/windows/narrator/appendix-a-supported-languages-and-voices)
+- 언어를 추가할 때 **텍스트 음성 변환** 옵션이 표시되면 함께 설치한다. 이미 추가한 언어의 TTS 설치 상태는 **설정 → 시간 및 언어 → 음성 → 음성 관리**에서 확인하고, 필요한 음성은 **음성 추가**로 내려받는다. [Microsoft TTS 설치 안내](https://support.microsoft.com/ko-kr/accessibility/windows/narrator/appendix-a-supported-languages-and-voices)
+- 설치 뒤 Edge 또는 Chrome과 설치형 PWA를 다시 열고 **Speak 앱 → 설정 → 원문 음성 → 미리 듣기**에서 실제 음성을 확인한다. 같은 언어의 음성이 하나만 표시되면 단일 화자 모드나 사전 합성 A/B 음원을 사용한다.
+
 ### 선택과 청취 검증
 
 1. 앱에서 `speechSynthesis.getVoices()`를 확인하고 `voiceschanged`로 목록을 갱신한다. 사용자 선택은 `voiceURI`로 저장하고, 다시 열었을 때 로케일과 가용성을 확인한다. 해당 로케일의 선택 음성 → 확인된 기기 음성 → 승인된 지역 대안 순으로 후보를 찾는다. A/B 분리용 음성이 하나뿐이면 단일 화자나 A/B MP3를 제안한다. 대상 언어 음성이 없으면 음원 사용 또는 음성 설치를 안내한다. [Web Speech API 음성 조회 규칙](https://webaudio.github.io/web-speech-api/#dom-speechsynthesis-getvoices)
