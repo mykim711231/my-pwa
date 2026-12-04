@@ -1,98 +1,86 @@
-# ?⑥뼱???뺤떇 湲곗?
+# 단어장 형식 기준
 
-`Doc/Dictionary`???쒖젣?는룹씫湲걔룸쑜쨌?댁썝쨌異쒖쿂쨌愿?⑥뼱쨌?뚯꽦???먮낯?대떎. ?깆? 鍮뚮뱶 ???쒖? JSON?쇰줈 蹂?섑븯怨??고??꾩뿉 Markdown???쎌? ?딅뒗??
+`Doc/Dictionary`는 `Doc/Markdown`의 **기본·응용 대화 전체 단어**를 담는 원본이다.
+생성 JSON은 빌드에서 만들고, 원본 Markdown을 직접 고치지 않는다.
 
-## Markdown
+## 범위
+
+- 포함: `## 기본 대화`, `## 응용 대화`의 모든 A/B 발화 단어.
+- 제외: 제목, `## 상황`, `## 주요 단어`, `## 묶음 단어`, 표 예문, 발음, 한국어 번역.
+- 기능어도 포함한다.
+- 활용형은 표면형 그대로 표제어로 등록하고 원형을 함께 적는다.
+
+## 파일 분할
 
 ```text
-### ?쒖젣??| ?쎄린
-- ?덉궗: ...
-- ??
-  1. ...
-  2. ...
-- ?댁썝: ...
-- 異쒖쿂: vol1-01 / 湲곕낯 1
-- 愿?⑥뼱: ?쒖젣??| 愿怨?| 硫붾え
-- ?곹깭: approved
+Doc/Dictionary/
+  dict-0.md      숫자·기호로 시작
+  dict-a.md      a / á
+  dict-b.md      b
+  ...
+  dict-z.md      z
+  dict-exceptions.json
 ```
 
-洹쒖튃:
+- 표제어 첫 글자의 악센트를 제거해 분할한다. `á→a`, `é→e`, `ñ→n`, `ü→u`.
+- 구문은 첫 단어 기준으로 분할한다.
+- 한 파일 안에서 표제어가 중복되면 실패한다.
+- 예외는 `dict-exceptions.json`에 이유와 함께 기록한다.
 
-- ?쒖젣?댁? ?쎄린瑜?`|`濡?援щ텇?쒕떎.
-- ?쎄린 醫낅쪟???몄뼱蹂꾨줈 怨좎젙?쒕떎.
-  - 以묎뎅?? pinyin
-  - ?쇰낯?? furigana
-  - ?곸뼱: ipa
-- ?살? 踰덊샇瑜?遺숈씤??
-- 異쒖쿂??怨?ID? ?쒕툕 ?곹솴源뚯? ?대떎.
-- ?덈Ц? ?ъ쟾???ｌ? ?딅뒗??
-- `approved`留?怨듦컻?쒕떎.
+## 항목 형식
 
-## ?덉퐫??
-```ts
-type DictionaryEntry = {
-  schemaVersion: 2;
-  id: string;
-  lang: string;
-  headword: string;
-  reading: { value: string; kind: 'ipa' | 'pinyin' | 'kana' | 'furigana' | 'romanization' | 'stress' | 'arabic-harakat' | 'thai-romanization' };
-  audio: { file: string; status: 'ready' };
-  senses: Sense[];
-  etymology?: { summary: string; kind?: string; source?: string };
-  related?: RelatedRef[];
-  sources: SourceRef[];
-  status: 'approved';
-};
-
-type Sense = {
-  id: string;
-  order: number;
-  korean: string;
-  partOfSpeech?: string;
-  reading?: { value: string; kind: 'ipa' | 'pinyin' | 'kana' | 'furigana' | 'romanization' | 'stress' | 'arabic-harakat' | 'thai-romanization' };
-  audio?: { file: string; status: 'ready' };
-};
-
-type SourceRef = { lessonId: string; subSituationId: string };
-
-type RelatedRef = {
-  entryId?: string;
-  term?: string;
-  relation?: string;
-  note?: string;
-};
+```markdown
+### palabra | /paˈlaβɾa/
+- 품사: 명사
+- 뜻:
+  1. 단어
+  2. 말
+- 어원: 라틴어 *parabola*
+- 출처: 3곳
+  - vol1-02 / 기본 대화 1
+  - vol1-02 / 응용 대화 1
+  - vol3-04 / 기본 대화 2
+- 원형: palabra
+- 표면형: palabras
+- 상태: draft
 ```
 
-?꾩닔:
+- `뜻:`은 번호 목록이다. 뜻이 여러 개면 모두 저장한다.
+- `출처:`는 `volN-NN / 기본 대화 N` 또는 `응용 대화 N`만 허용한다.
+- 표·예문·제목 출처를 넣지 않는다.
+- 예문 문장을 사전에 넣지 않는다.
+- `상태:`는 `draft` 또는 `approved`다.
+- AI 초안은 `draft`, 원어민 검수 후에만 `approved`.
+- `어원`, `원형`, `표면형`은 확인된 경우에만 넣는다.
 
-- ?쒖젣??- ?쎄린
-- ?쒓? ??1媛??댁긽
-- ?⑥뼱 ?뚯꽦
-- 異쒖쿂 1媛??댁긽
-- approved
+## 화면 표시
 
-## ?붾㈃ ?뚮퉬
+- 뜻: 첫 번째 뜻만 보여 준다. 2개 이상이면 `뜻 N개` 접기/펼치기로 나머지를 표시한다.
+- 출처: `출처 N곳`으로 접어 보여 준다. 펼치면 전체 출처를 표시한다.
+- 예문은 단어장 화면에 표시하지 않는다.
+- `draft` 항목은 `AI 초안 · 원어민 미검증` 배너 정책을 따른다.
 
-- 二쇱슂 ?⑥뼱 移대뱶: Markdown 二쇱슂 ?⑥뼱 + dictionaryId
-- 臾띠쓬 ?⑥뼱: 洹몃９ ?⑥뼱 + dictionaryId
-- ?⑥뼱 ?쒗듃: ?쒖젣?는룹씫湲걔룸쑜쨌?댁썝쨌異쒖쿂쨌愿?⑥뼱
-- ?ъ쟾/?⑥뼱???붾㈃: ?좏깮
-- 寃?? ?쒖젣?는룹씫湲걔룸쑜
+## 검증
 
-?⑥뼱 ?쒗듃?먮뒗 ?덈Ц???쒖떆?섏? ?딅뒗?? ?덈Ц? Markdown 二쇱슂 ?⑥뼱 移대뱶???붾떎.
+파일럿:
 
-## 寃利?
-- 二쇱슂 ?⑥뼱쨌臾띠쓬 ?⑥뼱쨌????듭떖 ?⑥뼱 而ㅻ쾭由ъ? 100%
-- 媛숈? ?쒖젣??以묐났 湲덉?
-- ???쒖꽌쨌?덉궗 ?쇨???- 異쒖쿂쨌愿?⑥뼱 李몄“ ?좏슚
-- ?뚯꽦 ?녿뒗 ??ぉ 鍮꾧났媛?- ?붾㈃?먯꽌 ?ㅼ젣 議고쉶
-- ?ъ쟾?먮쭔 ?덇퀬 ?붾㈃???녿뒗 ??ぉ 湲덉?
-- ?덉쇅??`Doc/Dictionary/dict-exceptions.json`???댁쑀? ?뱀씤 湲곕줉
-- `approved`媛 ?꾨땶 ??ぉ? 怨듦컻?섏? ?딆쓬
-- ?쒖젣?는룹씫湲걔룸쑜쨌異쒖쿂쨌?뚯꽦 以??섎굹?쇰룄 ?놁쑝硫??ㅽ뙣
+```text
+node scripts/check-dictionary-coverage.mjs --root <app> --letter a
+```
 
-紐낅졊:
+전체:
 
 ```text
 node scripts/check-dictionary-coverage.mjs --root <app>
 ```
+
+실패 조건:
+
+- `dialogueTerms=0`
+- `dict-*.md` 없음
+- 기본·응용 대화 단어 누락
+- 표·예문·제목 출처
+- 예문 포함
+- 읽기·품사·번호 뜻·출처·상태 누락
+- 표제어 중복
+- 출처 개수와 목록 수 불일치
