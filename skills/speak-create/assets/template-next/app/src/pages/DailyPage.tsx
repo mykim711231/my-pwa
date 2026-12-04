@@ -97,18 +97,11 @@ export default function DailyPage() {
         const i = cursor.current % lines.length;
         setIdx(i);
         const started = Date.now();
-        const koFirst = readKorean && step !== 4 && useSettingsStore.getState().koOrder === 'before';
-        if (koFirst) {
-          await speakKorean(lines[i].ko);
-          if (signal.aborted) break;
-          await playbackDelay(250, signal);
-          if (signal.aborted) break;
-        }
         if (lines[i].speaker === 'B') await speakDialogueB(lines[i].tl, rate);
         else await speakAsync(lines[i].tl, rate, voiceUri);
         const spent = Date.now() - started;
         if (signal.aborted) break;
-        if (readKorean && step !== 4 && !koFirst) {
+        if (readKorean && step !== 4) {
           await playbackDelay(250, signal);
           if (signal.aborted) break;
           await speakKorean(lines[i].ko);

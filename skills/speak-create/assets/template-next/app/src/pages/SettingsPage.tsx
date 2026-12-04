@@ -270,21 +270,13 @@ export default function SettingsPage() {
       <VoiceHelp externalUrl={externalUrl} />
 
       <section id="korean-voice-settings" aria-labelledby="korean-voice-title" ref={koreanSection} tabIndex={-1} className="scroll-mt-20">
-        <SectionHeader title="한국어 뜻 읽기" subtitle="원문과 한국어 뜻을 설정한 순서로 읽어요." />
+        <SectionHeader title="한국어 뜻 읽기" subtitle="교재 전체 듣기·10분 데일리는 원문 → 한국어, 편하게 듣기는 한국어 → 원문 순서로 읽어요." />
         <Card className="divide-y divide-slate-200">
           <Row label="교재 전체 듣기" description="대화·핵심 문장·단어를 전체 듣기할 때 한국어 뜻을 읽어요.">
             <Toggle label="교재 전체 듣기 한국어 뜻 읽기" on={s.readKoreanInLessons} onClick={() => s.toggle('readKoreanInLessons')} />
           </Row>
-          <Row label="10분 데일리·편하게 듣기" description="원문과 한국어 뜻을 읽어요. 데일리의 따라 말하기 단계에서는 원문만 나와요.">
+          <Row label="10분 데일리·편하게 듣기" description="10분 데일리는 원문 → 한국어, 편하게 듣기는 한국어 → 원문 순서로 읽어요. 데일리의 따라 말하기 단계에서는 원문만 나와요.">
             <Toggle label="학습 중 한국어 뜻 읽기" on={s.readKoreanInPractice} onClick={() => s.toggle('readKoreanInPractice')} />
-          </Row>
-          <Row label="읽기 순서" description="원문과 한국어 뜻을 읽는 순서예요. 한국어 뜻 읽기가 켜져 있을 때만 적용됩니다.">
-            <div className="inline-flex overflow-hidden rounded-full border border-slate-300 text-sm">
-              <button type="button" aria-pressed={s.koOrder === 'after'} disabled={!s.readKoreanInLessons && !s.readKoreanInPractice} onClick={() => s.setKoOrder('after')}
-                className={`px-3 py-1.5 font-semibold disabled:opacity-40 ${s.koOrder === 'after' ? 'bg-brand text-white' : 'bg-white text-slate-600'}`}>원문 → 한국어</button>
-              <button type="button" aria-pressed={s.koOrder === 'before'} disabled={!s.readKoreanInLessons && !s.readKoreanInPractice} onClick={() => s.setKoOrder('before')}
-                className={`border-l border-slate-300 px-3 py-1.5 font-semibold disabled:opacity-40 ${s.koOrder === 'before' ? 'bg-brand text-white' : 'bg-white text-slate-600'}`}>한국어 → 원문</button>
-            </div>
           </Row>
           <Row label={`한국어 속도 ${s.koreanRate.toFixed(2)}×`} description="처음 배울 때는 0.80× 정도를 권해요.">
             <input type="range" {...PLAYBACK_RATE_RANGE} value={s.koreanRate} className="h-6 w-36 max-w-full accent-brand" aria-label="한국어 속도"

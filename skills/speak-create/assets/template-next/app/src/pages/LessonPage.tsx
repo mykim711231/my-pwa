@@ -165,18 +165,10 @@ export default function LessonPage() {
             setPlaying({ ...current, sequence: { ...sequence, recalling: false } });
           }
           const started = Date.now();
-          const koFirst = !!readKorean && !!line.translation && settings.koOrder === 'before';
-          if (koFirst) {
-            const played = await speakKorean(line.translation);
-            if (signal.aborted) return;
-            setKoreanUnavailable(!played);
-            await playbackDelay(250, signal);
-            if (signal.aborted) return;
-          }
           if (line.speaker === 'B') await speakDialogueB(line.text, settings.rate);
           else await speakAsync(line.text, settings.rate, settings.voiceUri);
           if (signal.aborted) return;
-          if (readKorean && line.translation && !koFirst) {
+          if (readKorean && line.translation) {
             await playbackDelay(250, signal);
             if (signal.aborted) return;
             const played = await speakKorean(line.translation);

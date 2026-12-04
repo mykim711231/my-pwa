@@ -98,8 +98,7 @@ export default function PassivePage() {
         const line = lines[index];
         checkpoint.current = { id, selection: target, index };
         if (signal.aborted) return;
-        const koFirst = readKorean && useSettingsStore.getState().koOrder === 'before';
-        if (koFirst) {
+        if (readKorean) { // 편하게 듣기는 한국어 → 원문 순서로 고정
           await speakKorean(line.ko);
           if (signal.aborted) return;
           await playbackDelay(250, signal);
@@ -108,12 +107,6 @@ export default function PassivePage() {
         if (line.speaker === 'B') await speakDialogueB(line.tl, rate);
         else await speakAsync(line.tl, rate, voiceUri);
         if (signal.aborted) return;
-        if (readKorean && !koFirst) {
-          await playbackDelay(250, signal);
-          if (signal.aborted) return;
-          await speakKorean(line.ko);
-          if (signal.aborted) return;
-        }
         await playbackDelay(600, signal);
       }
       if (signal.aborted) return;
