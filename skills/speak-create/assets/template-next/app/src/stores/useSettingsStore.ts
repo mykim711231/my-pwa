@@ -12,7 +12,6 @@ type StudyLevel = typeof STUDY_LEVELS[number];
 export type SettingsData = {
   showTarget: boolean;
   showKo: boolean;
-  showChunks: boolean;
   /** 단어장·단어 시트·플래시카드의 발음. */
   showIpa: boolean;
   /** 대화 본문의 발음(병음·가나·로마자). LANG.dialogueReading인 언어에서만 쓴다. */
@@ -83,7 +82,7 @@ type S = SettingsData & {
   setKoreanVoiceUri: (v: string | null) => void;
   setKoreanRate: (v: number) => void;
   setKoOrder: (v: 'after' | 'before') => void;
-  toggle: (k: 'showTarget' | 'showKo' | 'showChunks' | 'showIpa' | 'showDialogueReading' | 'fadeReading' | 'flashcardAutoPlay' | 'readKoreanInLessons' | 'readKoreanInPractice') => void;
+  toggle: (k: 'showTarget' | 'showKo' | 'showIpa' | 'showDialogueReading' | 'fadeReading' | 'flashcardAutoPlay' | 'readKoreanInLessons' | 'readKoreanInPractice') => void;
   setFontSize: (v: FontSize) => void;
   setBlueLight: (v: BlueLight) => void;
   setLevel: (v: StudyLevel) => void;
@@ -103,7 +102,6 @@ export const useSettingsStore = create<S>()(
     (set) => ({
       showTarget: true,
       showKo: true,
-      showChunks: false,
       fontSize: 'md',
       rate: 1,
       voiceMode: 'device',
@@ -130,14 +128,15 @@ export const useSettingsStore = create<S>()(
       setAutoDownload: (autoDownload) => set({ autoDownload }),
       setOnboarded: (onboarded) => set({ onboarded }),
       dismissInstall: () => set({ installDismissedAt: Date.now() }),
-      resetSettings: () => set((state) => ({ showTarget: true, showKo: true, showChunks: false, fontSize: 'md', ...STUDY_SETTING_DEFAULTS, ...KOREAN_AUDIO_DEFAULTS, rate: 1, voiceMode: 'device', deviceAB: true, voiceUri: null, voiceUriB: null, onboarded: state.onboarded, installDismissedAt: state.installDismissedAt, autoDownload: state.autoDownload })),
+      resetSettings: () => set((state) => ({ showTarget: true, showKo: true, fontSize: 'md', ...STUDY_SETTING_DEFAULTS, ...KOREAN_AUDIO_DEFAULTS, rate: 1, voiceMode: 'device', deviceAB: true, voiceUri: null, voiceUriB: null, onboarded: state.onboarded, installDismissedAt: state.installDismissedAt, autoDownload: state.autoDownload })),
       setRate: (rate) => set({ rate }),
     }),
     {
       name: '@@APP_ID@@-settings',
-      version: 4,
+      version: 5,
       migrate: (persisted) => {
         const state = (persisted ?? {}) as Partial<S>;
+        delete (state as { showChunks?: boolean }).showChunks;
         return {
           ...state,
           theme: state.theme === 'system' || !state.theme ? 'light' : state.theme,

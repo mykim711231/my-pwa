@@ -80,8 +80,6 @@ export default function MasteryPage() {
   const turns = useMemo(() => lesson ? targetLines(lesson, target) : [], [lesson, target]);
   const targetLabel = LISTENING_TARGETS.find(([value]) => value === target)?.[1];
   const all = usePlayAll(turns);
-  const showChunks = useSettingsStore((s) => s.showChunks);
-  const toggle = useSettingsStore((s) => s.toggle);
 
   const changeTarget = (next: ListeningTarget) => {
     if (next === target) return;
@@ -139,13 +137,6 @@ export default function MasteryPage() {
             className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
             <Icon name={all.playing >= 0 ? 'stop' : 'play'} size={16} /> {all.playing >= 0 ? '전체 듣기 멈추기' : `${targetLabel} 전체 듣기`}
           </button>
-          <div className="flex items-center gap-2 text-sm">
-            <span>의미단위 표시</span>
-            <button type="button" role="switch" aria-checked={showChunks} onClick={() => toggle('showChunks')}
-              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${showChunks ? 'bg-brand' : 'bg-slate-300'}`}>
-              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${showChunks ? 'right-0.5' : 'left-0.5'}`} />
-            </button>
-          </div>
           {all.playing >= 0 && <span role="status" className="text-xs text-slate-500">재생 중 {all.playing + 1}/{turns.length}문장</span>}
         </div>
       )}

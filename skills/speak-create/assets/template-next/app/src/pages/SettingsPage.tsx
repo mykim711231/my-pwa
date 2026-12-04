@@ -149,9 +149,6 @@ export default function SettingsPage() {
           <Row label={LANG.dialogueReading ? `단어 발음 (${LANG.readingLabel})` : `발음 표시 (${LANG.readingLabel})`} description="단어장·단어 시트·플래시카드에서 단어의 발음을 보여줍니다.">
             <Toggle label={LANG.dialogueReading ? `단어 발음 (${LANG.readingLabel})` : `발음 표시 (${LANG.readingLabel})`} on={s.showIpa} onClick={() => s.toggle('showIpa')} />
           </Row>
-          <Row label="의미단위 표시" description="문장을 이해하기 좋은 의미 덩어리로 나누어 표시해요.">
-            <Toggle label="의미단위 표시" on={s.showChunks} onClick={() => s.toggle('showChunks')} />
-          </Row>
           <Row label="한글 표시" description="한국어 뜻을 함께 보여줍니다.">
             <Toggle label="한글 표시" on={s.showKo} onClick={() => s.toggle('showKo')} />
           </Row>

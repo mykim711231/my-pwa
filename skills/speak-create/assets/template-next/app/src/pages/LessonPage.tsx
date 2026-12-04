@@ -332,7 +332,6 @@ export default function LessonPage() {
         <button type="button" disabled={!!stage} aria-pressed={showTarget} className={chip(showTarget)} onClick={() => settings.toggle('showTarget')}>@@LANG_KO@@</button>
         <button type="button" disabled={!!stage} aria-pressed={showKorean} className={chip(showKorean)} onClick={() => settings.toggle('showKo')}>한글</button>
         {(LANG.dialogueReading || isVocabulary) && (() => { const key = isVocabulary ? 'showIpa' : 'showDialogueReading'; return <button type="button" disabled={!!stage} aria-pressed={settings[key]} className={chip(settings[key])} onClick={() => settings.toggle(key)}>@@READING_LABEL@@</button>; })()}
-        {!isVocabulary && <button type="button" aria-pressed={settings.showChunks} className={chip(settings.showChunks)} onClick={() => settings.toggle('showChunks')}>의미단위</button>}
         {playing && !playing.sequence && <span className="self-center text-xs text-slate-500">재생 중</span>}
       </div>
       {!stage && settings.showTarget && (
@@ -362,7 +361,7 @@ export default function LessonPage() {
                     const current = playing?.kind === dialog.kind && playing.idx === index;
                     const lineShowTarget = showTarget && (!stage?.recall || current);
                     return (
-                      <DialogueLine key={i} turn={t} markId={sentenceMarkId(lesson.id, dialog.kind, t.tl)} playing={current} showTarget={lineShowTarget} showReading={LANG.dialogueReading && settings.showDialogueReading} readingMode={!settings.fadeReading || lesson.level <= 2 ? 'show' : lesson.level === 3 ? 'tap' : 'hide'} showKo={showKorean} showChunks={settings.showChunks} onPlay={() => void playText(dialog.kind, index, t.tl, t.speaker)} onWord={openWord} location={location(dialog.kind, index)} />
+                      <DialogueLine key={i} turn={t} markId={sentenceMarkId(lesson.id, dialog.kind, t.tl)} playing={current} showTarget={lineShowTarget} showReading={LANG.dialogueReading && settings.showDialogueReading} readingMode={!settings.fadeReading || lesson.level <= 2 ? 'show' : lesson.level === 3 ? 'tap' : 'hide'} showKo={showKorean} onPlay={() => void playText(dialog.kind, index, t.tl, t.speaker)} onWord={openWord} location={location(dialog.kind, index)} />
                     );
                   })}
                 </section>
@@ -419,7 +418,7 @@ function DialogText({ text }: { text: string }) {
     : part);
 }
 
-function DialogueLine({ turn, markId, playing, showTarget, showReading: readingOn, readingMode, showKo, showChunks, onPlay, onWord, location }: {
+function DialogueLine({ turn, markId, playing, showTarget, showReading: readingOn, readingMode, showKo, onPlay, onWord, location }: {
   turn: Turn;
   markId: string;
   playing: boolean;
@@ -428,12 +427,11 @@ function DialogueLine({ turn, markId, playing, showTarget, showReading: readingO
   /** show: 항상, tap: 줄마다 눌러서 보기, hide: 숨김(수준별 발음 줄이기). */
   readingMode: 'show' | 'tap' | 'hide';
   showKo: boolean;
-  showChunks: boolean;
   onPlay: () => void;
   onWord: (selection: WordSelection) => void;
   location: { id: string; tabIndex: number | undefined; 'data-expression-match': boolean | undefined };
 }) {
-  const shown = turn.chunks.join(showChunks ? ' / ' : ' ');
+  const shown = turn.chunks.join(' ');
   const [revealed, setRevealed] = useState(false);
   const showReading = readingOn && (readingMode === 'show' || (readingMode === 'tap' && revealed));
   const ruby = useMemo(() => (showReading ? alignRuby(shown, turn.reading) : null), [showReading, shown, turn.reading]);
