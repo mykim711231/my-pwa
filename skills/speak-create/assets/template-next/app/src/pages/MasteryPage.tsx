@@ -144,7 +144,7 @@ export default function MasteryPage() {
       {stage === 0 && <Quiz key={`${lesson.id}:${target}:quiz`} turns={turns}
         onWrong={(t) => review.add({ lessonId: lesson.id, tl: t.tl, ko: t.ko })} onDone={(r) => setQuiz(r)} />}
       {stage === 1 && <Recall key={`${lesson.id}:${target}:recall`} turns={turns} onWrong={(t) => review.add({ lessonId: lesson.id, tl: t.tl, ko: t.ko })} onDone={(r) => setRecall(r)} />}
-      <ShadowPractice key={`${lesson.id}:${target}:shadow`} turns={turns} active={stage === 2} done={shadowDone} onDone={() => setShadowDone(true)} />
+      <ShadowPractice key={`${lesson.id}:${target}:shadow`} turns={turns} active={stage === 2} current={all.playing} done={shadowDone} onDone={() => setShadowDone(true)} />
 
       <div className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
         <p>듣고 이해 {quiz ? `${quiz.correct}/${quiz.total}` : '-'} · 떠올리기 {recall ? `${recall.correct}/${recall.total}` : '-'}</p>

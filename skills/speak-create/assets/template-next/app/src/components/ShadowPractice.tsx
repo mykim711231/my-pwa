@@ -1,19 +1,25 @@
 import { LANG } from '../lang/config';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MAX_RECORDING_SECONDS, useShadowRecording } from '../hooks/useShadowRecording';
 import type { ListeningItem } from '../lib/listeningTargets';
 import Icon from './Icon';
 
 const control = 'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold disabled:opacity-50';
 
-export default function ShadowPractice({ turns, active, done, onDone }: {
+export default function ShadowPractice({ turns, active, current = -1, done, onDone }: {
   turns: ListeningItem[];
   active: boolean;
+  /** 전체 듣기가 지금 읽는 문장(없으면 -1). 그 카드를 강조하고 화면 가운데로 따라간다. */
+  current?: number;
   done: boolean;
   onDone: () => void;
 }) {
   const recording = useShadowRecording(active);
   const [checked, setChecked] = useState<Set<number>>(new Set());
+  useEffect(() => {
+    if (!active || current < 0) return;
+    document.getElementById(`shadow-card-${current}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [active, current]);
   if (!active) return null;
   if (!turns.length) return <p className="text-sm text-slate-500">문장이 없습니다.</p>;
 
@@ -38,7 +44,7 @@ export default function ShadowPractice({ turns, active, done, onDone }: {
           : clip ? '다시 녹음' : '녹음';
         const notice = recording.notice?.index === index ? recording.notice.message : undefined;
         return (
-          <article key={index} aria-label={`${index + 1}번 문장`} className={`card space-y-3 !p-3 ${checked.has(index) ? 'border-brand-200 bg-brand-50' : ''}`}>
+          <article key={index} id={`shadow-card-${index}`} aria-label={`${index + 1}번 문장`} aria-current={current === index ? 'true' : undefined} className={`card space-y-3 !p-3 ${current === index ? 'border-brand bg-brand-50 ring-2 ring-brand' : checked.has(index) ? 'border-brand-200 bg-brand-50' : ''}`}>
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <p lang={LANG.code} className="font-target text-lg leading-snug">{turn.tl}</p>
