@@ -92,6 +92,8 @@ export function deviceVoices(locale: VoiceLocale): SpeechSynthesisVoice[] {
 // 시작 신호가 없거나 소리 없이 끝나면 잠깐 쉬고 한 번 더 재생한다.
 const RETRY_GAP = 250;
 const SILENT_END_MS = 120;
+// 소리 없이 버려진 첫 시도를 빨리 알아채도록 첫 시도의 시작 신호 대기를 짧게 둔다.
+const WATCHDOG_FIRST_MS = 1500;
 
 function speakOnDevice(text: string, locale: VoiceLocale, rate: number, voiceUri: string | null, done: (played: boolean) => void) {
   if (!ttsSupported()) return done(false);
@@ -138,7 +140,7 @@ function speakOnDevice(text: string, locale: VoiceLocale, rate: number, voiceUri
       if (event.error === 'canceled' || event.error === 'interrupted') return end(false);
       again();
     };
-    watchdog = setTimeout(() => { if (!started) again(); }, 4000);
+    watchdog = setTimeout(() => { if (!started) again(); }, retry ? 4000 : WATCHDOG_FIRST_MS);
     try { synth.speak(u); } catch { end(false); }
   };
   // 재생 중이던 발화가 남아 있으면 취소한 뒤 잠깐 쉬고 시작한다.
