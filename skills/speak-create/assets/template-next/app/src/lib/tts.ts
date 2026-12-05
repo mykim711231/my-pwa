@@ -107,7 +107,17 @@ function speakOnDevice(text: string, locale: VoiceLocale, rate: number, voiceUri
   u.onstart = () => { started = true; if (watchdog !== undefined) clearTimeout(watchdog); };
   u.onend = () => finish(true);
   u.onerror = () => finish(false);
-  watchdog = setTimeout(() => { if (!started) finish(false); }, 4000);
+  // 한국어 뒤 원어처럼 음성이 바뀌면 iOS는 시작이 4초 넘게 늦을 수 있다. 큐에 남아 있으면 포기하지 않고 기다려
+  // 원어를 건너뛴 채 다음 카드로 넘어가지 않게 하고, 큐가 비었는데도 시작하지 않을 때만 끝낸다(최대 20초).
+  const armWatchdog = (waited: number) => {
+    watchdog = setTimeout(() => {
+      if (started || finished) return;
+      const queued = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+      if (queued && waited + 2000 < 20000) armWatchdog(waited + 2000);
+      else finish(false);
+    }, 2000);
+  };
+  armWatchdog(0);
   try { window.speechSynthesis.speak(u); } catch { finish(false); }
 }
 
