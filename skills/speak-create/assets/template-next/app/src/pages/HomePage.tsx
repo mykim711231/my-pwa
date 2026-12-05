@@ -10,7 +10,6 @@ import { isInAppBrowser, isIOS, isStandalone } from '../lib/inapp';
 import { LEVEL_NAMES, loadMeta } from '../lib/contentLoader';
 import { streak, today, useProgressStore } from '../stores/useProgressStore';
 import { useReviewStore } from '../stores/useReviewStore';
-import { useSettingsStore } from '../stores/useSettingsStore';
 import type { LessonMeta } from '../types/lesson';
 
 const card = 'rounded-2xl border border-slate-200 bg-white shadow-sm';
@@ -25,13 +24,12 @@ export default function HomePage() {
   const inApp = isInAppBrowser();
   const progress = useProgressStore();
   const reviewCount = useReviewStore((state) => state.items.length);
-  const preferredLevel = useSettingsStore((state) => state.level);
   useEffect(() => { void loadMeta().then(setMeta); }, []);
 
   const last = meta.find((lesson) => lesson.id === progress.last);
   const next = meta.find((lesson) => !progress.done[lesson.id]) ?? meta[0];
   const resume = last ?? next;
-  const level = preferredLevel || resume?.level || 1;
+  const level = resume?.level || 1;
   const levelRows = meta.filter((lesson) => lesson.level === level);
   const daily = levelRows.find((lesson) => !progress.done[lesson.id] && progress.dailyDone[lesson.id] !== today()) ?? levelRows[0] ?? resume;
   const done = levelRows.filter((lesson) => progress.done[lesson.id]).length;

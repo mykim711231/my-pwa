@@ -39,7 +39,6 @@ export default function App() {
   const fontSize = useSettingsStore((s) => s.fontSize);
   const blueLight = useSettingsStore((s) => s.blueLight);
   const theme = useSettingsStore((s) => s.theme);
-  const keepAwake = useSettingsStore((s) => s.keepAwake);
   const { pathname } = useLocation();
   const basic = isBasicMode();
   useEffect(() => {
@@ -56,25 +55,6 @@ export default function App() {
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);
   }, [theme]);
-  useEffect(() => {
-    if (!keepAwake || typeof navigator === 'undefined') return;
-    const wakeLock = (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock;
-    if (!wakeLock) return;
-    let lock: { release: () => Promise<void> } | null = null;
-    let active = true;
-    const request = async () => {
-      if (!active || document.visibilityState !== 'visible') return;
-      try { lock = await wakeLock.request('screen'); } catch { /* unsupported */ }
-    };
-    void request();
-    const onVisibility = () => { if (document.visibilityState === 'visible') void request(); };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      active = false;
-      document.removeEventListener('visibilitychange', onVisibility);
-      void lock?.release().catch(() => undefined);
-    };
-  }, [keepAwake]);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   useEffect(() => { markSeriesInstalled(); }, []);
   return (

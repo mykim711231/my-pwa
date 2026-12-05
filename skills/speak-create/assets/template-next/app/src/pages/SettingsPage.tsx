@@ -1,3 +1,4 @@
+import { audioStore, audioStoreSupported } from '../lib/audioStore';
 import { LANG } from '../lang/config';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -5,8 +6,7 @@ import { speak, speakKorean, stopSpeak } from '../lib/tts';
 import { useProgressStore } from '../stores/useProgressStore';
 import { useReviewStore } from '../stores/useReviewStore';
 import { useFlashcardStore } from '../stores/useFlashcardStore';
-import { PLAYBACK_RATE_RANGE, STUDY_LEVELS, THEMES, useSettingsStore } from '../stores/useSettingsStore';
-import { LEVEL_NAMES } from '../lib/contentLoader';
+import { PLAYBACK_RATE_RANGE, THEMES, useSettingsStore } from '../stores/useSettingsStore';
 import { isBasicMode } from '../lib/compatibility';
 import { openInChromeUrl } from '../lib/inapp';
 import { isIOS } from '../lib/inapp';
@@ -37,7 +37,7 @@ export default function SettingsPage() {
   const refreshVoices = () => setDeviceVoiceList(window.speechSynthesis.getVoices());
   const externalUrl = openInChromeUrl(window.location.href);
   const [previewNotice, setPreviewNotice] = useState('');
-  const [storage, setStorage] = useState<{ usage: string; quota: string; percent: number } | null>(null);
+  const [storage, setStorage] = useState<{ usage: string; quota: string; percent: number; audio: string; audioPercent: number; other: string } | null>(null);
   const previewRequest = useRef(0);
   const koreanSection = useRef<HTMLElement>(null);
   const { hash } = useLocation();
@@ -76,13 +76,30 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!navigator.storage?.estimate) return;
-    void navigator.storage.estimate().then(({ usage = 0, quota = 0 }) => {
-      setStorage({
-        usage: `${(usage / 1_000_000).toFixed(1)} MB`,
-        quota: `${(quota / 1_000_000).toFixed(1)} MB`,
-        percent: quota ? Math.min(100, Math.round(usage * 100 / quota)) : 0,
-      });
-    }).catch(() => undefined);
+    let timer = 0;
+    let alive = true;
+    const mb = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
+    const refresh = () => {
+      void Promise.all([
+        navigator.storage.estimate(),
+        audioStoreSupported() ? audioStore.bytes().catch(() => 0) : Promise.resolve(0),
+      ]).then(([{ usage = 0, quota = 0 }, audioBytes]) => {
+        if (!alive) return;
+        const audio = Math.min(audioBytes, usage);
+        setStorage({
+          usage: mb(usage),
+          quota: mb(quota),
+          percent: quota ? Math.min(100, Math.round(usage * 100 / quota)) : 0,
+          audio: mb(audio),
+          audioPercent: quota ? Math.min(100, Math.round(audio * 100 / quota)) : 0,
+          other: mb(Math.max(0, usage - audio)),
+        });
+      }).catch(() => undefined);
+    };
+    const onChanged = () => { window.clearTimeout(timer); timer = window.setTimeout(refresh, 600); };
+    refresh();
+    window.addEventListener('speak-audio-changed', onChanged);
+    return () => { alive = false; window.clearTimeout(timer); window.removeEventListener('speak-audio-changed', onChanged); };
   }, []);
 
   useEffect(() => {
@@ -126,6 +143,13 @@ export default function SettingsPage() {
               onChange={(value) => s.setTheme(value as typeof s.theme)}
             />
           </Row>
+          <Row label="청색광 차단" description="화면 전체에 따뜻한 색을 덧입혀 파란빛을 줄여요." stack>
+            <Segmented<string>
+              value={String(s.blueLight)}
+              options={[{ v: '0', l: '끄기' }, { v: '1', l: '약하게' }, { v: '2', l: '보통' }, { v: '3', l: '강하게' }]}
+              onChange={(value) => s.setBlueLight(Number(value) as typeof s.blueLight)}
+            />
+          </Row>
           <Row label="글자 크기" description="화면 전체의 글자 크기예요." stack>
             <Segmented<string>
               value={s.fontSize}
@@ -152,36 +176,12 @@ export default function SettingsPage() {
           <Row label="한글 표시" description="한국어 뜻을 함께 보여줍니다.">
             <Toggle label="한글 표시" on={s.showKo} onClick={() => s.toggle('showKo')} />
           </Row>
-          <Row label="청색광 차단" description="화면 전체에 따뜻한 색을 덧입혀 파란빛을 줄여요." stack>
-            <Segmented<string>
-              value={String(s.blueLight)}
-              options={[{ v: '0', l: '끄기' }, { v: '1', l: '약하게' }, { v: '2', l: '보통' }, { v: '3', l: '강하게' }]}
-              onChange={(value) => s.setBlueLight(Number(value) as typeof s.blueLight)}
-            />
-          </Row>
-          <Row label="재생 중 화면 꺼짐 방지" description="듣기 학습 중 화면이 자동으로 꺼지지 않게 해요.">
-            <Toggle label="화면 꺼짐 방지" on={s.keepAwake} onClick={() => s.setKeepAwake(!s.keepAwake)} />
-          </Row>
         </Card>
       </section>
 
       <section>
-        <SectionHeader title="학습" subtitle="홈에 표시되는 진도와 오늘의 데일리 추천 기준이에요." />
+        <SectionHeader title="학습" subtitle="카드 학습 동작을 설정해요." />
         <Card className="divide-y divide-slate-200">
-          <Row label="내 레벨" stack>
-            <Segmented<string>
-              grid
-              value={String(s.level)}
-              options={STUDY_LEVELS.filter((level) => level !== 0).map((level) => ({ v: String(level), l: LEVEL_NAMES[level] }))}
-              onChange={(value) => s.setLevel(Number(value) as typeof s.level)}
-            />
-          </Row>
-        </Card>
-      </section>
-
-      <section>
-        <SectionHeader title="플래시카드" subtitle="카드 학습 중 음성 동작을 설정해요." />
-        <Card>
           <Row label="자동 음성 재생" description="카드가 바뀌면 자동으로 @@LANG_KO@@ 음성이 한 번 재생돼요.">
             <Toggle label="자동 음성 재생" on={s.flashcardAutoPlay} onClick={() => s.toggle('flashcardAutoPlay')} />
           </Row>
@@ -195,7 +195,7 @@ export default function SettingsPage() {
             <Segmented<'device' | 'recorded'>
               value={s.voiceMode}
               options={[{ v: 'device', l: '기기 음성' }, { v: 'recorded', l: '녹음 음성' }]}
-              onChange={(mode) => { stopSpeak(); s.setVoiceMode(mode); }}
+              onChange={(mode) => { stopSpeak(); if (mode === 'recorded') s.setAutoDownload(true); s.setVoiceMode(mode); }}
             />
           </Row>
           {s.voiceMode === 'recorded' ? (
@@ -217,6 +217,21 @@ export default function SettingsPage() {
           )}
         </Card>
         <p className="mt-2 px-1 text-xs text-slate-500">기기 음성은 화자 분리를 고르면 A와 다른 @@LANG_KO@@ 음성을 B에 자동 배정하고, 다른 음성이 없으면 A로 재생해요. 단일 음성을 고르면 B도 A 음성으로 재생합니다. 녹음 음성은 항상 준비된 A/B 음원으로 화자를 분리해 재생합니다.</p>
+      </section>
+
+      <section>
+        <SectionHeader title="녹음 음원·오프라인 저장" subtitle="녹음 음성을 쓸 때 음원을 저장해 두면 오프라인에서도 들어요." />
+        <Card className="divide-y divide-slate-200 mb-3">
+          <div className="p-4"><OfflineStatus /></div>
+          <Row label="녹음 음원 저장" description="녹음 음성으로 바꾸면 전체 음원을 자동으로 받아요. 기기 음성으로 바꾸면 받기를 멈추고, 저장한 음원은 아래에서 권별로 지울 수 있어요.">
+            <span className="text-sm text-slate-500">{s.voiceMode === 'recorded' ? (s.autoDownload ? '자동 저장' : '일시 중지') : '사용 안 함'}</span>
+          </Row>
+          <Row label="Wi-Fi에서만 음원 받기" description="모바일 데이터 사용을 줄이고 Wi-Fi에서만 오프라인 음원을 받아요.">
+            <Toggle label="Wi-Fi에서만 음원 받기" on={s.wifiOnlyDownloads} onClick={() => s.setWifiOnlyDownloads(!s.wifiOnlyDownloads)} />
+          </Row>
+        </Card>
+        <SectionHeader title="권별 녹음 음원" subtitle="필요한 권만 골라 저장할 수 있어요." />
+        <OfflineAudioSettings />
       </section>
 
       <section>
@@ -302,7 +317,8 @@ export default function SettingsPage() {
       </section>
 
       <section>
-        <SectionHeader title="앱 업데이트" subtitle="기존에 설치한 앱에서 계속 사용해요." />
+        <SectionHeader title="앱 관리" subtitle="업데이트·백업·저장 공간을 한곳에서 관리해요." />
+        <h3 className="mb-1 mt-4 text-sm font-semibold text-slate-700">앱 업데이트</h3>
         <Card className="p-4 space-y-3">
           <AppUpdate />
           <p className="text-sm">
@@ -318,44 +334,28 @@ export default function SettingsPage() {
             </div>
           )}
         </Card>
-      </section>
-
-      <section>
-        <SectionHeader title="자동 설치·오프라인 저장" subtitle="전권 교재와 음원을 저장해 두고 오프라인에서도 들어요." />
-        <Card className="divide-y divide-slate-200 mb-3">
-          <div className="p-4"><OfflineStatus /></div>
-          {s.voiceMode === 'recorded' ? (
-            <Row label="녹음 음원 자동 저장" description="녹음 음성을 사용할 때 전체 음원을 받아 두고 중단되면 이어받아요.">
-              <Toggle label="녹음 음원 자동 저장" on={s.autoDownload} onClick={() => s.setAutoDownload(!s.autoDownload)} />
-            </Row>
-          ) : <Row label="녹음 음원 자동 저장" description="기기 음성 사용 중에는 받지 않아요."><span className="text-sm text-slate-500">사용 안 함</span></Row>}
-          <Row label="Wi-Fi에서만 음원 받기" description="모바일 데이터 사용을 줄이고 Wi-Fi에서만 오프라인 음원을 받아요.">
-            <Toggle label="Wi-Fi에서만 음원 받기" on={s.wifiOnlyDownloads} onClick={() => s.setWifiOnlyDownloads(!s.wifiOnlyDownloads)} />
-          </Row>
-        </Card>
-        <SectionHeader title="권별 녹음 음원" subtitle="필요한 권만 골라 저장할 수 있어요." />
-        <OfflineAudioSettings />
-      </section>
-
-      <section>
-        <SectionHeader title="학습 진행상황 백업" subtitle="진도·형광펜·설정을 파일로 저장하거나 복원해요." />
+        <h3 className="mb-1 mt-4 text-sm font-semibold text-slate-700">학습 진행상황 백업</h3>
         <Card className="p-4 space-y-3">
           <p className="text-sm text-slate-500">이 앱은 서버가 없어 기록이 이 기기 안에만 저장됩니다.</p>
           <BackupSettings />
           <button type="button" onClick={resetProgress} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700">진도 초기화</button>
         </Card>
-      </section>
-
-      <section>
-        <SectionHeader title="저장 공간" subtitle="용량이 부족할 때만 캐시를 비우세요." />
+        <h3 className="mb-1 mt-4 text-sm font-semibold text-slate-700">저장 공간</h3>
         <Card className="p-4 space-y-3">
           {storage ? (
             <>
               <p className="text-sm">사용 중 <b>{storage.usage}</b> / 할당 <b>{storage.quota}</b> <span className="text-slate-500">({storage.percent}%)</span></p>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-brand" style={{ width: `${storage.percent}%` }} /></div>
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                <div className="h-full bg-brand" style={{ width: `${storage.audioPercent}%` }} />
+                <div className="h-full bg-slate-400" style={{ width: `${Math.max(0, storage.percent - storage.audioPercent)}%` }} />
+              </div>
+              <ul className="space-y-1 text-sm text-slate-600">
+                <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full bg-brand" /> 녹음 음원 <b className="ml-auto text-slate-900">{storage.audio}</b></li>
+                <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full bg-slate-400" /> 앱·교재·기타 <b className="ml-auto text-slate-900">{storage.other}</b></li>
+              </ul>
             </>
           ) : <p className="text-sm text-slate-500">브라우저가 저장 공간 정보를 제공하지 않아요.</p>}
-          <p className="text-xs text-slate-500">음원은 위의 오프라인 음원에서 관리할 수 있어요.</p>
+          <p className="text-xs text-slate-500">녹음 음원은 위의 녹음 음원·오프라인 저장에서 권별로 관리할 수 있어요.</p>
         </Card>
       </section>
 

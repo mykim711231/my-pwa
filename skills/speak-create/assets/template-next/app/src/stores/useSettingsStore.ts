@@ -5,9 +5,7 @@ type FontSize = 'md' | 'lg' | 'xl';
 export const THEMES = ['light', 'sepia', 'dark', 'system'] as const;
 type Theme = typeof THEMES[number];
 export const WARMTH_LEVELS = [0, 1, 2, 3] as const;
-export const STUDY_LEVELS = [0, 1, 2, 3, 4] as const;
 type BlueLight = typeof WARMTH_LEVELS[number];
-type StudyLevel = typeof STUDY_LEVELS[number];
 
 export type SettingsData = {
   showTarget: boolean;
@@ -19,7 +17,6 @@ export type SettingsData = {
   /** 레벨이 오를수록 본문 발음을 줄인다: 1·2레벨 표시, 3레벨 줄마다 눌러서 보기, 4레벨 숨김. */
   fadeReading: boolean;
   theme: Theme;
-  keepAwake: boolean;
   /** 편하게 듣기 재생 중 터치를 막아 화면 이동을 방지한다. */
   passiveLock: boolean;
   ttsVolume: number;
@@ -29,7 +26,6 @@ export type SettingsData = {
   installDismissedAt: number;
   fontSize: FontSize;
   blueLight: BlueLight;
-  level: StudyLevel;
   flashcardAutoPlay: boolean;
   rate: number;
   voiceMode: 'device' | 'recorded';
@@ -54,7 +50,6 @@ export const STUDY_SETTING_DEFAULTS = {
   showDialogueReading: true,
   fadeReading: false,
   theme: 'light' as Theme,
-  keepAwake: false,
   passiveLock: false,
   ttsVolume: 1,
   wifiOnlyDownloads: false,
@@ -62,7 +57,6 @@ export const STUDY_SETTING_DEFAULTS = {
   onboarded: false,
   installDismissedAt: 0,
   blueLight: 0 as BlueLight,
-  level: 0 as StudyLevel,
   flashcardAutoPlay: true,
 };
 
@@ -85,9 +79,7 @@ type S = SettingsData & {
   toggle: (k: 'showTarget' | 'showKo' | 'showIpa' | 'showDialogueReading' | 'fadeReading' | 'flashcardAutoPlay' | 'readKoreanInLessons' | 'readKoreanInPractice') => void;
   setFontSize: (v: FontSize) => void;
   setBlueLight: (v: BlueLight) => void;
-  setLevel: (v: StudyLevel) => void;
   setTheme: (v: Theme) => void;
-  setKeepAwake: (v: boolean) => void;
   setPassiveLock: (v: boolean) => void;
   setTtsVolume: (v: number) => void;
   setWifiOnlyDownloads: (v: boolean) => void;
@@ -120,9 +112,7 @@ export const useSettingsStore = create<S>()(
       toggle: (k) => set((s) => ({ [k]: !s[k] }) as Partial<S>),
       setFontSize: (fontSize) => set({ fontSize }),
       setBlueLight: (blueLight) => set({ blueLight }),
-      setLevel: (level) => set({ level }),
       setTheme: (theme) => set({ theme }),
-      setKeepAwake: (keepAwake) => set({ keepAwake }),
       setPassiveLock: (passiveLock) => set({ passiveLock }),
       setTtsVolume: (ttsVolume) => set({ ttsVolume }),
       setWifiOnlyDownloads: (wifiOnlyDownloads) => set({ wifiOnlyDownloads }),

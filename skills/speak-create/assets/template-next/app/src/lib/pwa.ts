@@ -36,7 +36,9 @@ async function refreshCoreStatus(): Promise<void> {
 let manualHold = 0;
 
 function shouldDownloadAudio(): boolean {
-  const { voiceMode, autoDownload } = useSettingsStore.getState();
+  const { voiceMode, autoDownload, wifiOnlyDownloads } = useSettingsStore.getState();
+  const connection = (navigator as Navigator & { connection?: { type?: string } }).connection;
+  if (wifiOnlyDownloads && connection?.type === 'cellular') return false;
   return manualHold === 0 && voiceMode === 'recorded' && autoDownload;
 }
 

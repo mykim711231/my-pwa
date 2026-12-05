@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { isIOS } from '../lib/inapp';
+import { SERIES, isCurrentSeriesApp } from '../lib/series';
 
 const L = ({ to, children }: { to: string; children: ReactNode }) => (
   <Link to={to} className="text-brand font-semibold underline">{children}</Link>
@@ -17,6 +18,7 @@ function Section({ title, icon, children }: { title: string; icon: string; child
 }
 
 export default function HelpPage() {
+  const me = SERIES.find(isCurrentSeriesApp);
   return (
     <main className="p-4 pb-24 space-y-3">
       <Link to="/" className="text-sm text-slate-500">← 홈</Link>
@@ -43,6 +45,16 @@ export default function HelpPage() {
         <p>음성이 들리지 않으면 기기 설정에서 @@LANG_KO@@ 음성팩을 설치한 뒤 앱을 다시 열어 주세요.</p>
         <p>iPhone은 웹에 언어당 음성 1개만 노출될 수 있어요. 설치한 다른 음성은 앱에 보이지 않을 수 있으니, 더 자연스러운 발음은 녹음 음성을 사용하세요.</p>
         <p>녹음 음성은 항상 준비된 A/B 음원을 서로 다른 목소리로 재생해요. 기기 음성은 <L to="/settings">설정</L>에서 화자 분리(권장)를 고르면 A와 다른 음성을 B에 배정하고, 단일 음성을 고르면 B도 A 음성으로 재생해요. 음성이 1개뿐이면 한 목소리로 재생됩니다. iPhone은 보통 한 목소리만 제공해요.</p>
+        {me && (
+          <details className="rounded-xl border border-slate-200 bg-white p-3">
+            <summary className="cursor-pointer font-semibold">PC(Windows 11)에서 {me.langKo} 음성 추가</summary>
+            <div className="mt-2 space-y-2 text-xs text-slate-600">
+              <p><b>설정 → 시간 및 언어 → 언어 및 지역 → 기본 설정 언어 → 언어 추가</b>에서 <b>{me.windowsLang}</b>를 검색해 추가하세요.</p>
+              <p>Windows와 Microsoft Store 앱을 한국어로 계속 쓰려면 한국어를 기본 설정 언어 맨 위에 두고, 추가하는 언어의 <b>Windows 표시 언어로 설정</b> 옵션은 해제하세요. 국가 또는 지역은 기존 설정을 유지하면 돼요.</p>
+              <p>음성 로케일: <code>{me.windowsLocale}</code>. 설치 후 브라우저를 다시 열면 설정의 기기 음성 목록에 나타나요. 보이지 않으면 <L to="/settings">설정</L>에서 녹음 음성을 선택하세요.</p>
+            </div>
+          </details>
+        )}
       </Section>
 
       <Section title="업데이트·저장" icon="settings">

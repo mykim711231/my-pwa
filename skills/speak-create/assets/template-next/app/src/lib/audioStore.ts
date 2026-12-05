@@ -38,9 +38,12 @@ function request<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDB
   }));
 }
 
+const notifyChanged = () => window.dispatchEvent(new Event('speak-audio-changed'));
+
 export const audioStore = {
   async put(url: string, blob: Blob): Promise<void> {
     await request('readwrite', (s) => s.put(blob, audioKey(url)));
+    notifyChanged();
   },
   async get(url: string): Promise<Blob | undefined> {
     return request<Blob | undefined>('readonly', (s) => s.get(audioKey(url)));
@@ -51,6 +54,23 @@ export const audioStore = {
   },
   async delete(url: string): Promise<void> {
     await request('readwrite', (s) => s.delete(audioKey(url)));
+    notifyChanged();
+  },
+  /** 저장한 녹음 음원의 총 바이트. */
+  async bytes(): Promise<number> {
+    const db = await openDb();
+    return new Promise<number>((resolve, reject) => {
+      let total = 0;
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return resolve(total);
+        const value = cursor.value as Blob | undefined;
+        total += value?.size ?? 0;
+        cursor.continue();
+      };
+      req.onerror = () => reject(req.error);
+    });
   },
   async keys(): Promise<string[]> {
     const keys = await request<IDBValidKey[]>('readonly', (s) => s.getAllKeys());

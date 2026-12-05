@@ -25,28 +25,28 @@ function Row({ app, online, onQr }: { app: SeriesApp; online: boolean; onQr: () 
   const newWindow = isStandalone() || installed;
 
   return (
-    <li className="flex items-center gap-3 px-4 py-3">
+    <li className="flex items-center gap-2 px-3 py-3">
       {iconFailed ? (
         <span aria-hidden className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-brand text-lg font-extrabold text-white">{app.langKo.slice(0, 1)}</span>
       ) : (
         <img src={seriesIconUrl(app)} alt="" width={48} height={48} className="h-12 w-12 flex-none rounded-xl" onError={() => setIconFailed(true)} />
       )}
       <div className="min-w-0 flex-1">
-        <b className="block truncate">{app.name}</b>
+        <b className="block break-words">{app.name}</b>
         <span className="text-sm text-slate-500">{app.langKo} 회화</span>
       </div>
       {current ? (
         <span className="flex-none text-sm font-semibold text-slate-500">지금 사용 중</span>
       ) : (
-        <div className="flex flex-none gap-2">
+        <div className="flex flex-none gap-1.5">
           {online ? (
             <a href={href} {...(newWindow ? { target: '_blank', rel: 'noopener' } : {})} aria-label={`${app.name} 열기`}
-              className="rounded-full bg-brand px-3 py-1.5 text-sm font-semibold text-white">열기</a>
+              className="inline-flex min-h-11 items-center rounded-full bg-brand px-3 text-sm font-semibold text-white">열기</a>
           ) : (
-            <span className="rounded-full border border-slate-300 px-3 py-1.5 text-sm text-slate-400">열기</span>
+            <span className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-3 text-sm text-slate-400">열기</span>
           )}
           <button type="button" aria-haspopup="dialog" aria-label={`${app.name} QR 코드`} onClick={onQr}
-            className="rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold">QR</button>
+            className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-3 text-sm font-semibold">QR</button>
         </div>
       )}
     </li>
@@ -73,6 +73,21 @@ export default function SeriesPage() {
         {SERIES.map((app) => <Row key={app.id} app={app} online={online} onQr={() => setQr(app)} />)}
       </ul>
       <p className="text-xs text-slate-500">설치한 앱이 있으면 앱으로 열릴 수 있어요. 기기와 브라우저에 따라 새 창이나 브라우저로 열릴 수도 있어요.</p>
+      <details className="card">
+        <summary className="cursor-pointer font-semibold">언어별 음성 기준</summary>
+        <p className="mt-2 text-xs text-slate-500">앱마다 기기 음성 로케일과 발음 표기가 달라요. PC(Windows)에서는 해당 언어를 추가해야 음성이 나와요.</p>
+        <ul className="mt-2 divide-y divide-slate-200 text-sm">
+          {SERIES.map((app) => (
+            <li key={app.id} className="space-y-0.5 py-2">
+              <p><b>{app.langKo}</b> <span className="text-slate-500">· {app.name}</span></p>
+              <p className="text-slate-600">대표 표준: {app.standard}</p>
+              <p className="text-slate-600">발음 표기: {app.reading}</p>
+              <p className="text-slate-600">기기 음성: {app.ttsLocale}</p>
+              <p className="text-slate-600">Windows 언어: {app.windowsLang}</p>
+            </li>
+          ))}
+        </ul>
+      </details>
       {qr && <InviteQrModal url={seriesUrl(qr)} name={qr.name} qrSrc={seriesQrUrl(qr)} onClose={() => setQr(null)} />}
     </main>
   );
