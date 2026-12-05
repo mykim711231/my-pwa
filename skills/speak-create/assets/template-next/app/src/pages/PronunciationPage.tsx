@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import DraftBanner from '../components/DraftBanner';
 import Icon from '../components/Icon';
 import ShadowPractice from '../components/ShadowPractice';
 import { LANG } from '../lang/config';
@@ -38,7 +39,7 @@ export default function PronunciationPage() {
     return (
       <main className="space-y-3 p-4 pb-28">
         <h1 className="text-xl font-bold">발음 연습</h1>
-        <p className="text-sm text-slate-600">{LANG.nameKo} 발음 연습 자료는 전문가 검증 후에 제공됩니다.</p>
+        <p className="text-sm text-slate-600">{LANG.nameKo} 발음 연습 자료는 아직 준비 중입니다. 자료가 들어오면 원어민 및 전문가 검증 전이라도 “원어민 및 전문가 미검증”으로 표시해 제공해요.</p>
         <Link to="/" className="text-sm text-brand underline">홈으로</Link>
       </main>
     );
@@ -52,6 +53,7 @@ export default function PronunciationPage() {
         <h1 className="text-xl font-bold">{content.title}</h1>
         <p className="mt-1 text-sm text-slate-600">{content.intro}</p>
       </header>
+      <DraftBanner detail="발음 설명·예시는 검증 전 자료입니다. 실제 발음과 다를 수 있어요." />
       <div role="tablist" aria-label="발음 학습" className="grid grid-cols-2 gap-1.5">
         {tabs.map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
