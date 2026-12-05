@@ -79,16 +79,16 @@ export default function HomePage() {
         </div>}
 
       <section className="rounded-2xl bg-brand p-5 text-white shadow-sm">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="min-w-0">
             <p className="text-sm opacity-80">현대 @@LANG_KO@@ 회화</p>
             <h1 className="mt-1 text-3xl font-extrabold leading-tight break-keep">대화로 배우는 @@LANG_KO@@</h1>
           </div>
-          <button type="button" aria-haspopup="dialog" aria-label="QR 코드로 앱 공유" onClick={() => setShareOpen(true)} className="flex min-h-14 min-w-14 flex-none flex-col items-center justify-center rounded-xl bg-white/20 px-2 text-xs font-semibold">
-            <Icon name="qr" size={26} /> QR
+        <p className="mt-2 text-base leading-snug opacity-95 break-keep">실제 대화를 듣고, 핵심 문장과 단어를 익히고, 롤플레이로 말해 보세요.</p>
+        <div className="mt-3 flex justify-end">
+          <button type="button" aria-haspopup="dialog" aria-label="QR 코드로 앱 공유" onClick={() => setShareOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/20 px-4 text-sm font-semibold">
+            <Icon name="qr" size={16} /> QR 코드
           </button>
         </div>
-        <p className="mt-2 text-base leading-snug opacity-95 break-keep">실제 대화를 듣고, 핵심 문장과 단어를 익히고, 롤플레이로 말해 보세요.</p>
         <DraftBanner onBrand className="mt-3" detail="원어민 검수 전 초안입니다. 표현·격식·문화 적절성은 검증되지 않았습니다." />
       </section>
 
