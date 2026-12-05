@@ -7,6 +7,8 @@ import { useProgressStore } from '../stores/useProgressStore';
 import { useReviewStore } from '../stores/useReviewStore';
 import { useFlashcardStore } from '../stores/useFlashcardStore';
 import { PLAYBACK_RATE_RANGE, THEMES, useSettingsStore } from '../stores/useSettingsStore';
+import { useOfflineStore } from '../stores/useOfflineStore';
+import { feedbackUrl } from '../lib/feedback';
 import { isBasicMode } from '../lib/compatibility';
 import { openInChromeUrl } from '../lib/inapp';
 import { isIOS } from '../lib/inapp';
@@ -56,6 +58,9 @@ export default function SettingsPage() {
   const previewRequest = useRef(0);
   const koreanSection = useRef<HTMLElement>(null);
   const { hash } = useLocation();
+  const offlineUnsupported = useOfflineStore((state) => state.core === 'unsupported');
+  const lang = LANG.nameKo;
+  const reportUrl = feedbackUrl('/settings');
 
   useEffect(() => {
     const load = () => setDeviceVoiceList(window.speechSynthesis.getVoices());
@@ -139,185 +144,117 @@ export default function SettingsPage() {
 
   const resetProgress = () => {
     if (!window.confirm('학습 진도와 문장 이해도, 복습 목록, 플래시카드 기록을 모두 지울까요?')) return;
-    useProgressStore.setState({ done: {}, dailyDone: {}, mastered: {}, days: {}, last: null, sentenceMarks: {} });
+    useProgressStore.setState({ done: {}, dailyDone: {}, mastered: {}, days: {}, last: null, passiveLast: null, sentenceMarks: {} });
     useReviewStore.getState().clear();
     useFlashcardStore.setState({ cards: {} });
   };
+
+  const advanced = 'mt-3 rounded-2xl border border-slate-200 bg-white p-3 text-sm';
+  const subhead = 'mb-1 mt-4 text-sm font-semibold text-slate-700';
 
   return (
     <main className="p-4 space-y-2">
       <h1 className="text-xl font-bold">설정</h1>
 
       <section>
-        <SectionHeader title="화면" />
+        <SectionHeader title="소리" subtitle="자주 바꾸는 소리 설정이에요." />
         <Card className="divide-y divide-slate-200">
-          <Row label="화면 테마" description="라이트·세피아·다크·시스템 중에서 고릅니다." stack>
-            <Segmented<string>
-              value={s.theme}
-              options={THEMES.map((value) => ({ v: value, l: value === 'light' ? '라이트' : value === 'sepia' ? '세피아' : value === 'dark' ? '다크' : '시스템' }))}
-              onChange={(value) => s.setTheme(value as typeof s.theme)}
-            />
-          </Row>
-          <Row label="청색광 차단" description="화면 전체에 따뜻한 색을 덧입혀 파란빛을 줄여요." stack>
-            <Segmented<string>
-              value={String(s.blueLight)}
-              options={[{ v: '0', l: '끄기' }, { v: '1', l: '약하게' }, { v: '2', l: '보통' }, { v: '3', l: '강하게' }]}
-              onChange={(value) => s.setBlueLight(Number(value) as typeof s.blueLight)}
-            />
-          </Row>
-          <Row label="글자 크기" description="화면 전체의 글자 크기예요." stack>
-            <Segmented<string>
-              value={s.fontSize}
-              options={[{ v: 'md', l: '보통' }, { v: 'lg', l: '크게' }, { v: 'xl', l: '아주 크게' }]}
-              onChange={(value) => s.setFontSize(value as typeof s.fontSize)}
-            />
-          </Row>
-          <Row label="@@LANG_KO@@ 표시" description="@@LANG_KO@@ 문장을 보여줍니다.">
-            <Toggle label="@@LANG_KO@@ 표시" on={s.showTarget} onClick={() => s.toggle('showTarget')} />
-          </Row>
-          {LANG.dialogueReading && (
-            <Row label={`본문 발음 (${LANG.readingLabel})`} description="대화 문장 위·아래에 발음을 보여줍니다.">
-              <Toggle label={`본문 발음 (${LANG.readingLabel})`} on={s.showDialogueReading} onClick={() => s.toggle('showDialogueReading')} />
-            </Row>
-          )}
-          {LANG.dialogueReading && (
-            <Row label="수준별 발음 줄이기" description="1·2레벨은 발음을 보이고, 3레벨은 줄마다 눌러서 보고, 4레벨은 숨겨요. 단어 발음은 그대로예요.">
-              <Toggle label="수준별 발음 줄이기" on={s.fadeReading} onClick={() => s.toggle('fadeReading')} />
-            </Row>
-          )}
-          <Row label={LANG.dialogueReading ? `단어 발음 (${LANG.readingLabel})` : `발음 표시 (${LANG.readingLabel})`} description="단어장·단어 시트·플래시카드에서 단어의 발음을 보여줍니다.">
-            <Toggle label={LANG.dialogueReading ? `단어 발음 (${LANG.readingLabel})` : `발음 표시 (${LANG.readingLabel})`} on={s.showIpa} onClick={() => s.toggle('showIpa')} />
-          </Row>
-          <Row label="한글 표시" description="한국어 뜻을 함께 보여줍니다.">
-            <Toggle label="한글 표시" on={s.showKo} onClick={() => s.toggle('showKo')} />
-          </Row>
-        </Card>
-      </section>
-
-      <section>
-        <SectionHeader title="학습" subtitle="카드 학습 동작을 설정해요." />
-        <Card className="divide-y divide-slate-200">
-          <Row label="자동 음성 재생" description="카드가 바뀌면 자동으로 @@LANG_KO@@ 음성이 한 번 재생돼요.">
-            <Toggle label="자동 음성 재생" on={s.flashcardAutoPlay} onClick={() => s.toggle('flashcardAutoPlay')} />
-          </Row>
-        </Card>
-      </section>
-
-      <section>
-        <SectionHeader title="음성 재생 방식" subtitle="기기 음성과 녹음 음성 중에서 고릅니다." />
-        <Card className="divide-y divide-slate-200">
-          <Row label="재생 방식" description="기기 음성을 오프라인에서 쓰려면 스마트폰에 @@LANG_KO@@ 음성팩이 설치되어 있어야 해요." stack>
+          <Row label="목소리 종류" description={`녹음 음성은 미리 만들어 둔 음원이라 어느 기기에서나 같은 목소리로 들려요. 기기 음성은 휴대폰에 설치된 ${lang} 음성으로 읽어요.`} stack>
             <Segmented<'device' | 'recorded'>
               value={s.voiceMode}
-              options={[{ v: 'device', l: '기기 음성' }, { v: 'recorded', l: '녹음 음성' }]}
+              options={[{ v: 'recorded', l: '녹음 음성' }, { v: 'device', l: '기기 음성' }]}
               onChange={(mode) => { stopSpeak(); if (mode === 'recorded') s.setAutoDownload(true); s.setVoiceMode(mode); }}
             />
           </Row>
-          {s.voiceMode === 'recorded' ? (
-            <Row label="화자 분리" description="녹음 음성은 A Ava(여성) / B Andrew(남성) 화자로 분리해 재생해요.">
-              <span className="text-sm text-slate-500">A Ava · B Andrew</span>
-            </Row>
-          ) : voices.length > 1 ? (
-            <Row label="화자 분리" description="B 대사를 A와 다른 목소리로 재생해요. 단일 음성을 고르면 B도 A 음성으로 재생해요." stack>
-              <Segmented<'split' | 'single'>
-                value={s.deviceAB ? 'split' : 'single'}
-                options={[{ v: 'split', l: '화자 분리(권장)' }, { v: 'single', l: '단일 음성' }]}
-                onChange={(value) => { clearPreview(); s.setDeviceAB(value === 'split'); }}
-              />
-            </Row>
-          ) : (
-            <Row label="화자 분리" description="이 기기에서는 @@LANG_KO@@ 음성이 1개뿐이라 B도 A와 같은 음성으로 재생해요.">
-              <span className="text-sm text-slate-500">A 음성으로 재생</span>
-            </Row>
-          )}
-        </Card>
-        <p className="mt-2 px-1 text-xs text-slate-500">기기 음성은 화자 분리를 고르면 A와 다른 @@LANG_KO@@ 음성을 B에 자동 배정하고, 다른 음성이 없으면 A로 재생해요. 단일 음성을 고르면 B도 A 음성으로 재생합니다. 녹음 음성은 항상 준비된 A/B 음원으로 화자를 분리해 재생합니다.</p>
-      </section>
-
-      <section>
-        <SectionHeader title="녹음 음원·오프라인 저장" subtitle="녹음 음성을 쓸 때 음원을 저장해 두면 오프라인에서도 들어요." />
-        <Card className="divide-y divide-slate-200 mb-3">
-          <div className="p-4"><OfflineStatus /></div>
-          <Row label="녹음 음원 저장" description="녹음 음성으로 바꾸면 전체 음원을 자동으로 받아요. 기기 음성으로 바꾸면 받기를 멈추고, 저장한 음원은 아래에서 권별로 지울 수 있어요.">
-            <span className="text-sm text-slate-500">{s.voiceMode === 'recorded' ? (s.autoDownload ? '자동 저장' : '일시 중지') : '사용 안 함'}</span>
-          </Row>
-          <Row label="Wi-Fi에서만 음원 받기" description="모바일 데이터 사용을 줄이고 Wi-Fi에서만 오프라인 음원을 받아요.">
-            <Toggle label="Wi-Fi에서만 음원 받기" on={s.wifiOnlyDownloads} onClick={() => s.setWifiOnlyDownloads(!s.wifiOnlyDownloads)} />
-          </Row>
-        </Card>
-        <SectionHeader title="권별 녹음 음원" subtitle="필요한 권만 골라 저장할 수 있어요." />
-        <OfflineAudioSettings />
-      </section>
-
-      <section>
-        <SectionHeader title="음성 (TTS)" subtitle="선택한 기기·온라인 음성으로 읽어 줘요." />
-        <Card className="divide-y divide-slate-200">
           <Row label={`속도: ${s.rate.toFixed(2)}×`} description="처음 배울 때는 0.80× 정도를 권해요.">
-            <input type="range" {...PLAYBACK_RATE_RANGE} value={s.rate} className="h-6 w-36 max-w-full accent-brand" aria-label="@@LANG_KO@@ 속도"
+            <input type="range" {...PLAYBACK_RATE_RANGE} value={s.rate} className="h-6 w-36 max-w-full accent-brand" aria-label={`${lang} 속도`}
               onChange={(event) => s.setRate(event.currentTarget.valueAsNumber)} />
           </Row>
-          <Row label={`TTS 음량: ${Math.round(s.ttsVolume * 100)}%`} description="기기 음성과 녹음 음성에 함께 적용돼요.">
-            <input type="range" min={0.3} max={1} step={0.05} value={s.ttsVolume} className="h-6 w-36 max-w-full accent-brand" aria-label="TTS 음량"
+          <Row label={`음량: ${Math.round(s.ttsVolume * 100)}%`} description="녹음 음성과 기기 음성에 함께 적용돼요.">
+            <input type="range" min={0.3} max={1} step={0.05} value={s.ttsVolume} className="h-6 w-36 max-w-full accent-brand" aria-label="음량"
               onChange={(event) => s.setTtsVolume(event.currentTarget.valueAsNumber)} />
           </Row>
-          <Row label="@@LANG_KO@@ 음성 선택" stack description={voices.length ? `기기 음성은 오프라인 사용 가능 여부가 음성팩에 따라 달라요.${isIOS() ? ' iPhone은 웹에서 언어당 음성 1개만 제공돼요. 더 자연스러운 음성은 녹음 음성을 사용하세요.' : ''}` : '@@LANG_KO@@ 음성이 보이지 않으면 스마트폰의 음성 설정에서 @@LANG_KO@@ 음성팩을 설치해 주세요.'}>
-            <div className="flex w-full max-w-full flex-col items-stretch gap-2 sm:max-w-64">
-              <select aria-label="@@LANG_KO@@ 음성 선택" value={s.voiceUri ?? ''} disabled={s.voiceMode !== 'device'}
-                onChange={(event) => { clearPreview(); s.setVoiceUri(event.target.value || null); }}
-                className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-40">
-                <option value="">자동</option>
-                {savedEnMissing && <option value={s.voiceUri ?? ''}>선택한 음성(기기에서 감지 안 됨)</option>}
-                {voices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voiceLabel(voice)}</option>)}
-              </select>
-              <button type="button" className={pill} aria-label="@@LANG_KO@@ 음성 들어보기" onClick={() => { clearPreview(); speak(PREVIEW_SAMPLE[LANG.code] ?? PREVIEW_SAMPLE.en); }}>
-                <Icon name="speaker" size={16} /> 들어보기
-              </button>
-            </div>
-          </Row>
-          {s.voiceMode === 'recorded' ? (
-            <Row label="대화 B 화자 음성" description="녹음 음성은 항상 B 대사를 준비된 B 음원으로 재생해요.">
-              <span className="text-sm text-slate-500">B 음원으로 재생</span>
-            </Row>
-          ) : (!s.deviceAB || voices.length <= 1 ? (
-            <Row label="대화 B 화자 음성" description={voices.length <= 1 ? '이 기기에서는 @@LANG_KO@@ 음성이 1개뿐이라 B도 A와 같은 음성으로 재생해요.' : '단일 음성 모드라 B 대사도 A와 같은 @@LANG_KO@@ 음성으로 재생해요.'}>
-              <span className="text-sm text-slate-500">A 음성으로 재생</span>
-            </Row>
-          ) : (
-            <Row label="대화 B 화자 음성" stack description="B 화자에게 A와 다른 @@LANG_KO@@ 기기 음성을 배정해요. 자동은 A와 다른 음성을 고르고, 없으면 A로 재생해요.">
+          {s.voiceMode === 'device' && (
+            <Row label={`${lang} 목소리 고르기`} stack description={voices.length ? `기기 음성은 음성팩에 따라 인터넷이 필요할 수 있어요.${isIOS() ? ' iPhone은 웹에서 언어당 목소리 1개만 보여요. 더 자연스러운 목소리는 녹음 음성을 쓰세요.' : ''}` : `이 기기에서 ${lang} 음성을 찾지 못해 녹음 음성으로 재생해요. 설치 방법은 아래 '고급'에 있어요.`}>
               <div className="flex w-full max-w-full flex-col items-stretch gap-2 sm:max-w-64">
-              <select aria-label="대화 B 화자 음성 선택" value={s.voiceUriB ?? ''}
-                onChange={(event) => { clearPreview(); s.setVoiceUriB(event.target.value || null); }}
-                className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-                <option value="">자동(다른 음성)</option>
-                {savedBEnMissing && <option value={s.voiceUriB ?? ''}>선택한 음성(기기에서 감지 안 됨)</option>}
-                {voices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voiceLabel(voice)}</option>)}
-              </select>
-              <button type="button" className={pill} aria-label="대화 B 화자 음성 들어보기" onClick={() => { clearPreview(); void speakDialogueB(PREVIEW_SAMPLE[LANG.code] ?? PREVIEW_SAMPLE.en); }}>
-                <Icon name="speaker" size={16} /> 들어보기
-              </button>
+                <select aria-label={`${lang} 음성 선택`} value={s.voiceUri ?? ''}
+                  onChange={(event) => { clearPreview(); s.setVoiceUri(event.target.value || null); }}
+                  className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                  <option value="">자동</option>
+                  {savedEnMissing && <option value={s.voiceUri ?? ''}>선택한 음성(기기에서 감지 안 됨)</option>}
+                  {voices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voiceLabel(voice)}</option>)}
+                </select>
+                <button type="button" className={pill} aria-label={`${lang} 음성 들어보기`} onClick={() => { clearPreview(); speak(PREVIEW_SAMPLE[LANG.code] ?? PREVIEW_SAMPLE.en); }}>
+                  <Icon name="speaker" size={16} /> 들어보기
+                </button>
               </div>
             </Row>
-          ))}
+          )}
+          <Row label="플래시카드 자동 재생" description={`플래시카드에서 카드가 바뀌면 ${lang} 음성을 한 번 들려줘요.`}>
+            <Toggle label="플래시카드 자동 재생" on={s.flashcardAutoPlay} onClick={() => s.toggle('flashcardAutoPlay')} />
+          </Row>
         </Card>
-        <div className="mt-2"><VoiceSetupCard voices={voices} locale={LANG.locale} languageLabel={LANG.nameKo} externalUrl={externalUrl} onRefresh={refreshVoices} /></div>
+
+        <details className={advanced}>
+          <summary className="cursor-pointer font-semibold">고급: 두 사람 목소리 · 기기 음성 설치</summary>
+          <div className="mt-3 space-y-3">
+            <Card className="divide-y divide-slate-200">
+              {s.voiceMode === 'recorded' ? (
+                <Row label="두 사람 목소리 구분" description="녹음 음성은 대화의 A와 B를 서로 다른 목소리로 들려줘요.">
+                  <span className="text-sm text-slate-500">항상 구분</span>
+                </Row>
+              ) : voices.length > 1 ? (
+                <>
+                  <Row label="두 사람 목소리 구분" description="대화의 B 대사를 A와 다른 목소리로 읽어요. '한 목소리'를 고르면 A와 B를 같은 목소리로 읽어요." stack>
+                    <Segmented<'split' | 'single'>
+                      value={s.deviceAB ? 'split' : 'single'}
+                      options={[{ v: 'split', l: '구분(권장)' }, { v: 'single', l: '한 목소리' }]}
+                      onChange={(value) => { clearPreview(); s.setDeviceAB(value === 'split'); }}
+                    />
+                  </Row>
+                  {s.deviceAB && (
+                    <Row label="B 목소리 고르기" stack description="자동은 A와 다른 목소리를 골라요.">
+                      <div className="flex w-full max-w-full flex-col items-stretch gap-2 sm:max-w-64">
+                        <select aria-label="대화 B 화자 음성 선택" value={s.voiceUriB ?? ''}
+                          onChange={(event) => { clearPreview(); s.setVoiceUriB(event.target.value || null); }}
+                          className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                          <option value="">자동(다른 목소리)</option>
+                          {savedBEnMissing && <option value={s.voiceUriB ?? ''}>선택한 음성(기기에서 감지 안 됨)</option>}
+                          {voices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voiceLabel(voice)}</option>)}
+                        </select>
+                        <button type="button" className={pill} aria-label="대화 B 화자 음성 들어보기" onClick={() => { clearPreview(); void speakDialogueB(PREVIEW_SAMPLE[LANG.code] ?? PREVIEW_SAMPLE.en); }}>
+                          <Icon name="speaker" size={16} /> 들어보기
+                        </button>
+                      </div>
+                    </Row>
+                  )}
+                </>
+              ) : (
+                <Row label="두 사람 목소리 구분" description={voices.length === 0 ? `이 기기에는 ${lang} 음성이 없어 녹음 음원으로 A와 B를 구분해 들려줘요.` : `이 기기에는 ${lang} 목소리가 1개뿐이라 A와 B를 같은 목소리로 읽어요.`}>
+                  <span className="text-sm text-slate-500">{voices.length === 0 ? '녹음 음원' : '한 목소리'}</span>
+                </Row>
+              )}
+            </Card>
+            <VoiceSetupCard voices={voices} locale={LANG.locale} languageLabel={LANG.nameKo} externalUrl={externalUrl} onRefresh={refreshVoices} />
+            <VoiceHelp externalUrl={externalUrl} />
+          </div>
+        </details>
       </section>
 
-      <VoiceHelp externalUrl={externalUrl} />
-
       <section id="korean-voice-settings" aria-labelledby="korean-voice-title" ref={koreanSection} tabIndex={-1} className="scroll-mt-20">
-        <SectionHeader title="한국어 뜻 읽기" subtitle="교재 전체 듣기·10분 데일리는 원문 → 한국어, 편하게 듣기는 한국어 → 원문 순서로 읽어요." />
+        <SectionHeader title="한국어 뜻 읽기" subtitle={`교재 전체 듣기·10분 데일리는 ${lang} → 한국어, 편하게 듣기는 한국어 → ${lang} 순서로 읽어요.`} />
         <Card className="divide-y divide-slate-200">
-          <Row label="교재 전체 듣기" description="대화·핵심 문장·단어를 전체 듣기할 때 한국어 뜻을 읽어요.">
+          <Row label="교재 전체 듣기에서" description="대화·핵심 문장·단어를 전체 듣기할 때 한국어 뜻도 읽어요.">
             <Toggle label="교재 전체 듣기 한국어 뜻 읽기" on={s.readKoreanInLessons} onClick={() => s.toggle('readKoreanInLessons')} />
           </Row>
-          <Row label="10분 데일리·편하게 듣기" description="10분 데일리는 원문 → 한국어, 편하게 듣기는 한국어 → 원문 순서로 읽어요. 데일리의 따라 말하기 단계에서는 원문만 나와요.">
+          <Row label="10분 데일리·편하게 듣기에서" description="데일리의 따라 말하기 단계에서는 한국어 뜻을 읽지 않아요.">
             <Toggle label="학습 중 한국어 뜻 읽기" on={s.readKoreanInPractice} onClick={() => s.toggle('readKoreanInPractice')} />
           </Row>
-          <Row label={`한국어 속도 ${s.koreanRate.toFixed(2)}×`} description="처음 배울 때는 0.80× 정도를 권해요.">
+          <Row label={`한국어 속도: ${s.koreanRate.toFixed(2)}×`}>
             <input type="range" {...PLAYBACK_RATE_RANGE} value={s.koreanRate} className="h-6 w-36 max-w-full accent-brand" aria-label="한국어 속도"
               onChange={(event) => s.setKoreanRate(event.currentTarget.valueAsNumber)} />
           </Row>
-          <Row label="한국어 음성 선택" stack description={koreanVoices.length ? `Google 한국어·온라인 음성도 선택할 수 있어요.${isIOS() ? ' iPhone은 웹에서 언어당 음성 1개만 제공돼요. 더 자연스러운 음성은 녹음 음성을 사용하세요.' : ''}` : '한국어 음성이 보이지 않으면 스마트폰의 음성 설정에서 한국어 음성팩을 설치해 주세요.'}>
+          <Row label="한국어 목소리 고르기" stack description={koreanVoices.length ? (isIOS() ? 'iPhone은 웹에서 언어당 목소리 1개만 보여요.' : '이 기기에서 쓸 수 있는 한국어 목소리예요.') : '이 기기에서 한국어 음성을 찾지 못했어요. 기기 설정에서 한국어 음성팩을 설치해 주세요.'}>
             <div className="flex w-full max-w-full flex-col items-stretch gap-2 sm:max-w-64">
               <select aria-label="한국어 음성 선택" value={s.koreanVoiceUri ?? ''}
                 onChange={(event) => { clearPreview(); s.setKoreanVoiceUri(event.target.value || null); }}
@@ -332,39 +269,95 @@ export default function SettingsPage() {
             </div>
           </Row>
         </Card>
-        <div className="mt-2"><VoiceSetupCard voices={koreanVoices} locale="ko-KR" languageLabel="한국어" externalUrl={externalUrl} onRefresh={refreshVoices} /></div>
         {previewNotice && <p role="status" className="mt-2 text-sm text-slate-600">{previewNotice}</p>}
+        {!koreanVoices.length && <div className="mt-2"><VoiceSetupCard voices={koreanVoices} locale="ko-KR" languageLabel="한국어" externalUrl={externalUrl} onRefresh={refreshVoices} /></div>}
       </section>
 
       <section>
-        <SectionHeader title="앱 관리" subtitle="업데이트·백업·저장 공간을 한곳에서 관리해요." />
-        <h3 className="mb-1 mt-4 text-sm font-semibold text-slate-700">앱 업데이트</h3>
-        <Card className="p-4 space-y-3">
-          <AppUpdate />
-          <p className="text-sm">
-            현재 사용 모드: <b>{basic ? '기본 학습' : '전체 기능'}</b>
-          </p>
-          {basic && (
-            <div className="space-y-2">
-              <p className="text-xs text-slate-500">구형 Android·Chrome에서는 교재·듣기 위주의 기본 학습 모드로 실행해요. 설치한 앱이 바로 닫히면 아래 방법을 써 주세요.</p>
-              <div className="flex flex-wrap gap-2">
-                <a className="inline-block rounded-full border border-brand px-3 py-2 font-semibold text-brand" href={`${import.meta.env.BASE_URL}browser.html#/`}>브라우저 호환 모드 열기</a>
-                <a className="inline-block rounded-full border border-brand px-3 py-2 font-semibold text-brand" href={openInChromeUrl(`${window.location.origin}${import.meta.env.BASE_URL}`)}>Chrome에서 열고 다시 설치</a>
-              </div>
-            </div>
+        <SectionHeader title="화면" />
+        <Card className="divide-y divide-slate-200">
+          <Row label="글자 크기" stack>
+            <Segmented<string>
+              value={s.fontSize}
+              options={[{ v: 'md', l: '보통' }, { v: 'lg', l: '크게' }, { v: 'xl', l: '아주 크게' }]}
+              onChange={(value) => s.setFontSize(value as typeof s.fontSize)}
+            />
+          </Row>
+          <Row label="화면 색" stack>
+            <Segmented<string>
+              value={s.theme}
+              options={THEMES.map((value) => ({ v: value, l: value === 'light' ? '밝게' : value === 'sepia' ? '종이색' : value === 'dark' ? '어둡게' : '기기 설정' }))}
+              onChange={(value) => s.setTheme(value as typeof s.theme)}
+            />
+          </Row>
+          <Row label="눈 편하게(파란빛 줄이기)" description="화면에 따뜻한 색을 덧입혀요." stack>
+            <Segmented<string>
+              value={String(s.blueLight)}
+              options={[{ v: '0', l: '끄기' }, { v: '1', l: '약하게' }, { v: '2', l: '보통' }, { v: '3', l: '강하게' }]}
+              onChange={(value) => s.setBlueLight(Number(value) as typeof s.blueLight)}
+            />
+          </Row>
+        </Card>
+      </section>
+
+      <section>
+        <SectionHeader title="글자 표시" subtitle="교재 화면에 무엇을 보여 줄지 골라요." />
+        <Card className="divide-y divide-slate-200">
+          <Row label={`${lang} 문장`}>
+            <Toggle label={`${lang} 표시`} on={s.showTarget} onClick={() => s.toggle('showTarget')} />
+          </Row>
+          {LANG.dialogueReading && (
+            <Row label={`대화 발음 (${LANG.readingLabel})`} description="대화 문장에 발음을 함께 보여줘요.">
+              <Toggle label={`본문 발음 (${LANG.readingLabel})`} on={s.showDialogueReading} onClick={() => s.toggle('showDialogueReading')} />
+            </Row>
+          )}
+          {LANG.dialogueReading && s.showDialogueReading && (
+            <Row label="레벨이 오르면 발음 줄이기" description="1·2레벨은 발음을 보이고, 3레벨은 줄을 눌러야 보이고, 4레벨은 숨겨요.">
+              <Toggle label="수준별 발음 줄이기" on={s.fadeReading} onClick={() => s.toggle('fadeReading')} />
+            </Row>
+          )}
+          <Row label={LANG.dialogueReading ? `단어 발음 (${LANG.readingLabel})` : `발음 (${LANG.readingLabel})`} description="단어장·단어 카드·플래시카드에 발음을 보여줘요.">
+            <Toggle label={LANG.dialogueReading ? `단어 발음 (${LANG.readingLabel})` : `발음 표시 (${LANG.readingLabel})`} on={s.showIpa} onClick={() => s.toggle('showIpa')} />
+          </Row>
+          <Row label="한국어 뜻">
+            <Toggle label="한글 표시" on={s.showKo} onClick={() => s.toggle('showKo')} />
+          </Row>
+        </Card>
+      </section>
+
+      <section>
+        <SectionHeader title="인터넷 없이 듣기" subtitle="녹음 음원을 기기에 저장해 두면 인터넷 없이도 들어요." />
+        <Card className="divide-y divide-slate-200">
+          <div className="p-4"><OfflineStatus /></div>
+          {!offlineUnsupported && (
+            <>
+              <Row label="녹음 음원 저장" description="녹음 음성을 고르면 전체 음원을 자동으로 받아요. 기기 음성으로 바꾸면 받기를 멈춰요.">
+                <span className="text-sm text-slate-500">{s.voiceMode === 'recorded' ? (s.autoDownload ? '자동 저장' : '일시 중지') : '사용 안 함'}</span>
+              </Row>
+              <Row label="Wi-Fi에서만 받기" description="모바일 데이터를 아끼려면 켜 두세요.">
+                <Toggle label="Wi-Fi에서만 음원 받기" on={s.wifiOnlyDownloads} onClick={() => s.setWifiOnlyDownloads(!s.wifiOnlyDownloads)} />
+              </Row>
+            </>
           )}
         </Card>
-        <h3 className="mb-1 mt-4 text-sm font-semibold text-slate-700">학습 진행상황 백업</h3>
+        {!offlineUnsupported && (
+          <details className={advanced}>
+            <summary className="cursor-pointer font-semibold">권별로 저장·지우기</summary>
+            <div className="mt-3"><OfflineAudioSettings /></div>
+          </details>
+        )}
+      </section>
+
+      <section>
+        <SectionHeader title="기록 백업" subtitle="기록은 이 기기 안에만 저장돼요. 기기를 바꾸기 전에 백업해 두세요." />
         <Card className="p-4 space-y-3">
-          <p className="text-sm text-slate-500">이 앱은 서버가 없어 기록이 이 기기 안에만 저장됩니다.</p>
           <BackupSettings />
-          <button type="button" onClick={resetProgress} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700">진도 초기화</button>
         </Card>
-        <h3 className="mb-1 mt-4 text-sm font-semibold text-slate-700">저장 공간</h3>
+        <h3 className={subhead}>저장 공간</h3>
         <Card className="p-4 space-y-3">
           {storage ? (
             <>
-              <p className="text-sm">사용 중 <b>{storage.usage}</b> / 할당 <b>{storage.quota}</b> <span className="text-slate-500">({storage.percent}%)</span></p>
+              <p className="text-sm">이 앱이 쓰는 공간 <b>{storage.usage}</b> <span className="text-slate-500">(쓸 수 있는 {storage.quota} 중 {storage.percent}%)</span></p>
               <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200">
                 <div className="h-full bg-brand" style={{ width: `${storage.audioPercent}%` }} />
                 <div className="h-full bg-slate-400" style={{ width: `${Math.max(0, storage.percent - storage.audioPercent)}%` }} />
@@ -374,40 +367,66 @@ export default function SettingsPage() {
                 <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full bg-slate-400" /> 앱·교재·기타 <b className="ml-auto text-slate-900">{storage.other}</b></li>
               </ul>
             </>
-          ) : <p className="text-sm text-slate-500">브라우저가 저장 공간 정보를 제공하지 않아요.</p>}
-          <p className="text-xs text-slate-500">녹음 음원은 위의 녹음 음원·오프라인 저장에서 권별로 관리할 수 있어요.</p>
+          ) : <p className="text-sm text-slate-500">이 브라우저는 저장 공간 정보를 알려 주지 않아요.</p>}
+          <p className="text-xs text-slate-500">녹음 음원은 위 '인터넷 없이 듣기 → 권별로 저장·지우기'에서 지울 수 있어요.</p>
         </Card>
       </section>
 
       <section>
         <SectionHeader title="정보" />
-        <Card className="divide-y divide-slate-200">
-          <Link to="/settings/about" className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="inline-flex items-center gap-2"><Icon name="help" size={16} className="text-brand" /> 앱 정보 · 라이선스</span>
-            <Icon name="chevronRight" size={16} className="text-slate-400" />
-          </Link>
-          <Link to="/series" className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="inline-flex items-center gap-2"><Icon name="map" size={16} className="text-brand" /> Speak 시리즈 · 다른 언어 앱</span>
-            <Icon name="chevronRight" size={16} className="text-slate-400" />
-          </Link>
+        <Card className="p-4 space-y-3">
+          <AppUpdate />
+          {basic && (
+            <div className="space-y-2">
+              <p className="text-xs text-slate-500">오래된 Android·Chrome이라 교재·듣기 위주의 기본 기능으로 실행 중이에요. 설치한 앱이 바로 닫히면 아래 방법을 써 주세요.</p>
+              <div className="flex flex-wrap gap-2">
+                <a className="inline-block rounded-full border border-brand px-3 py-2 font-semibold text-brand" href={`${import.meta.env.BASE_URL}browser.html#/`}>브라우저 호환 모드 열기</a>
+                <a className="inline-block rounded-full border border-brand px-3 py-2 font-semibold text-brand" href={openInChromeUrl(`${window.location.origin}${import.meta.env.BASE_URL}`)}>Chrome에서 열고 다시 설치</a>
+              </div>
+            </div>
+          )}
+        </Card>
+        <Card className="mt-3 divide-y divide-slate-200">
           <Link to="/help" className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="inline-flex items-center gap-2"><Icon name="help" size={16} className="text-brand" /> 도움말 · 설치·음성 안내</span>
+            <span className="inline-flex items-center gap-2"><Icon name="help" size={16} className="text-brand" /> 도움말 · 소리가 안 날 때</span>
             <Icon name="chevronRight" size={16} className="text-slate-400" />
           </Link>
+          {reportUrl && (
+            <a href={reportUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 px-4 py-3">
+              <span className="inline-flex items-center gap-2"><Icon name="flag" size={16} className="text-brand" /> 틀린 표현·오류 알려주기</span>
+              <Icon name="chevronRight" size={16} className="text-slate-400" />
+            </a>
+          )}
           <button type="button" onClick={() => window.dispatchEvent(new Event('open-install-guide'))} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
             <span className="inline-flex items-center gap-2"><Icon name="download" size={16} className="text-brand" /> 앱 설치 안내 다시 보기</span>
             <Icon name="chevronRight" size={16} className="text-slate-400" />
           </button>
-          <button type="button" onClick={() => { if (window.confirm('화면·음성·학습 설정만 기본값으로 되돌릴까요? 학습 진도와 기록은 유지됩니다.')) s.resetSettings(); }} className="w-full px-4 py-3 text-left text-sm font-semibold text-red-700">
-            설정만 초기화
+          <Link to="/series" className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="inline-flex items-center gap-2"><Icon name="map" size={16} className="text-brand" /> Speak 시리즈 · 다른 언어 앱</span>
+            <Icon name="chevronRight" size={16} className="text-slate-400" />
+          </Link>
+          <Link to="/settings/about" className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="inline-flex items-center gap-2"><Icon name="help" size={16} className="text-brand" /> 앱 정보 · 라이선스</span>
+            <Icon name="chevronRight" size={16} className="text-slate-400" />
+          </Link>
+        </Card>
+      </section>
+
+      <section>
+        <SectionHeader title="초기화" subtitle="되돌릴 수 없어요. 필요하면 먼저 백업하세요." />
+        <Card className="divide-y divide-red-100 border-red-200">
+          <button type="button" onClick={() => { if (window.confirm('화면·소리·표시 설정만 기본값으로 되돌릴까요? 학습 진도와 기록은 그대로 남아요.')) s.resetSettings(); }} className="w-full px-4 py-3 text-left text-sm">
+            <b className="block text-red-700">설정만 초기화</b>
+            <span className="text-xs text-slate-500">학습 기록은 그대로 두고 설정만 처음 값으로 돌려요.</span>
+          </button>
+          <button type="button" onClick={resetProgress} className="w-full px-4 py-3 text-left text-sm">
+            <b className="block text-red-700">학습 기록 모두 지우기</b>
+            <span className="text-xs text-slate-500">진도·이해도·복습 목록·플래시카드 기록을 지워요.</span>
           </button>
         </Card>
       </section>
 
-      <div className="text-center text-xs text-slate-400">
-        <p>@@APP_NAME@@ · @@VOLUMES@@권 @@LESSONS@@과</p>
-        <Link to="/path" className="text-brand underline">학습 경로로</Link>
-      </div>
+      <p className="pb-4 text-center text-xs text-slate-400">@@APP_NAME@@ · @@VOLUMES@@권 @@LESSONS@@과</p>
     </main>
   );
 }

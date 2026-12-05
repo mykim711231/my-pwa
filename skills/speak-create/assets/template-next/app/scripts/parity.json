@@ -77,17 +77,7 @@
     "src/hooks/usePlaybackFollow.test.tsx",
     "src/components/ShadowPractice.test.tsx"
   ],
-  "settingsSections": [
-    "화면",
-    "학습",
-    "음성 재생 방식",
-    "녹음 음원·오프라인 저장",
-    "권별 녹음 음원",
-    "음성 (TTS)",
-    "한국어 뜻 읽기",
-    "앱 관리",
-    "정보"
-  ],
+  "settingsSections": ["소리", "한국어 뜻 읽기", "화면", "글자 표시", "인터넷 없이 듣기", "기록 백업", "정보", "초기화"],
   "scripts": [
     "dev",
     "build",
@@ -126,7 +116,7 @@
     "pages": [
       "KanaPage.tsx"
     ],
-    "settingsSections": []
+    "settingsSections": ["소리", "한국어 뜻 읽기", "화면", "글자 표시", "인터넷 없이 듣기", "기록 백업", "정보", "초기화"]
   },
   "builtIcons": [
     "icon-192.png",

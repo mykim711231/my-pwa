@@ -1,50 +1,50 @@
-import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { loadMeta } from '../lib/contentLoader';
+import { useLessonMeta } from '../hooks/useLessonMeta';
 import { useProgressStore } from '../stores/useProgressStore';
 import { useReviewStore } from '../stores/useReviewStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
-import type { LessonMeta } from '../types/lesson';
-import ListeningTargetSelector from '../components/ListeningTargetSelector';
-import { useListeningTarget } from '../hooks/useListeningTarget';
 import Icon from '../components/Icon';
 
 const card = 'rounded-2xl border border-slate-200 bg-white shadow-sm flex items-center gap-3 p-4';
 
 export default function StudyPage() {
   const [params] = useSearchParams();
-  const { target, setTarget } = useListeningTarget();
-  const [meta, setMeta] = useState<LessonMeta[]>([]);
-  const [pick, setPick] = useState<string | null>(params.get('id'));
+  const { meta, retry } = useLessonMeta();
+  const pick = params.get('id');
   const prog = useProgressStore();
   const reviewCount = useReviewStore((s) => s.items.length);
   const readKorean = useSettingsStore((s) => s.readKoreanInPractice);
   const toggle = useSettingsStore((s) => s.toggle);
-  useEffect(() => { void loadMeta().then(setMeta); }, []);
-  const rec = useMemo(() => meta.find((m) => !prog.done[m.id]) ?? meta[0], [meta, prog.done]);
-  const sel = pick ?? rec?.id ?? null;
+  const rec = meta?.find((m) => !prog.done[m.id]) ?? meta?.[0];
+  // 과 선택 칸은 두지 않는다. 주소의 과 → 최근 공부한 과(안 끝낸 경우) → 추천 과 순서로 정한다.
+  const recent = meta?.find((m) => m.id === prog.last && !prog.done[m.id]);
+  const sel = meta?.some((item) => item.id === pick) ? pick : (recent ?? rec)?.id;
+  const selLesson = meta?.find((m) => m.id === sel);
   const done = Object.keys(prog.done).length;
+
+  if (!meta?.length) return (
+    <main className="p-4 pb-28 space-y-3">
+      <h1 className="text-xl font-bold">학습</h1>
+      {meta === null ? <p role="status" className="text-sm text-slate-600">학습할 과를 불러오는 중…</p> : <div className="card space-y-2">
+          <p role="status" className="text-sm text-slate-600">교재 목록을 불러오지 못했어요.</p>
+          <button type="button" onClick={retry} className="min-h-11 rounded-full border border-brand px-3 text-sm font-semibold text-brand">교재 다시 불러오기</button>
+        </div>}
+      {reviewCount > 0 && <Link to="/review" className={card}>심화 학습 복습 ({reviewCount})</Link>}
+    </main>
+  );
 
   return (
     <main className="p-4 pb-28 space-y-3">
       <h1 className="text-xl font-bold">학습</h1>
-      <p className="text-sm text-slate-600">학습할 과를 고르고 원하는 학습을 시작하세요.</p>
+      {selLesson && <p className="text-sm text-slate-600"><b className="text-slate-800">{selLesson.vol}권 {selLesson.no}과 · {selLesson.titleKo}</b>로 학습해요. 다른 과는 <Link to="/path" className="text-brand underline">교재 목차</Link>에서 고르세요.</p>}
 
-      <label className="block text-sm font-semibold">
-        학습할 과
-        <select value={sel ?? ''} onChange={(e) => setPick(e.target.value)} className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-normal">
-          {meta.map((m) => <option key={m.id} value={m.id}>Vol.{m.vol} · {m.no}과 · {m.titleKo}{m.id === rec?.id ? ' (추천)' : ''}</option>)}
-        </select>
-      </label>
-      <ListeningTargetSelector value={target} onChange={setTarget} />
-
-      <Link to={`/daily?source=${target}${sel ? `&id=${sel}` : ''}`} className={card}>
+      <Link to={sel ? `/daily?id=${sel}` : '/daily'} className={card}>
         <Icon name="timer" size={26} className="text-brand flex-none" />
         <span className="min-w-0 flex-1"><b className="block">10분 데일리</b><span className="block text-xs text-slate-500">6단계 타이머로 듣고 따라 해요</span></span>
         <Icon name="chevronRight" size={18} className="text-slate-400" />
       </Link>
 
-      <Link to={`/mastery?source=${target}${sel ? `&id=${sel}` : ''}`} className={card}>
+      <Link to={sel ? `/mastery?id=${sel}` : '/mastery'} className={card}>
         <Icon name="target" size={26} className="text-brand flex-none" />
         <span className="min-w-0 flex-1"><b className="block">심화 학습</b><span className="block text-xs text-slate-500">듣고 이해 → 떠올리기 → 따라 말하기</span></span>
         <Icon name="chevronRight" size={18} className="text-slate-400" />
@@ -56,9 +56,9 @@ export default function StudyPage() {
         <Icon name="chevronRight" size={18} className="text-slate-400" />
       </Link>
 
-      <Link to={`/passive?source=${target}${sel ? `&id=${sel}` : ''}`} className={card}>
+      <Link to="/passive" className={card}>
         <Icon name="headphones" size={26} className="text-brand flex-none" />
-        <span className="min-w-0 flex-1"><b className="block">편하게 듣기</b><span className="block text-xs text-slate-500">모든 과의 대화를 반복·연속·랜덤으로 들어요</span></span>
+        <span className="min-w-0 flex-1"><b className="block">편하게 듣기</b><span className="block text-xs text-slate-500">마지막으로 들은 과부터 이어 들어요</span></span>
         <Icon name="chevronRight" size={18} className="text-slate-400" />
       </Link>
 

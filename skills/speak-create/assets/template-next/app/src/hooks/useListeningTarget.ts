@@ -1,13 +1,9 @@
-import { useSearchParams } from 'react-router-dom';
-import { parseListeningTarget, type ListeningTarget } from '../lib/listeningTargets';
+import type { ListeningTarget } from '../lib/listeningTargets';
 
-export function useListeningTarget() {
-  const [params, setParams] = useSearchParams();
-  const target = parseListeningTarget(params.get('source'));
-  const setTarget = (next: ListeningTarget) => {
-    const query = new URLSearchParams(params);
-    query.set('source', next);
-    setParams(query, { replace: true });
-  };
-  return { target, setTarget };
+/**
+ * 듣기·데일리·심화 학습은 기본 대화와 응용 대화를 모두 사용한다.
+ * 선택 버튼은 두지 않는다(예전 주소의 ?source= 값도 무시한다).
+ */
+export function useListeningTarget(): { target: ListeningTarget } {
+  return { target: 'combined' };
 }

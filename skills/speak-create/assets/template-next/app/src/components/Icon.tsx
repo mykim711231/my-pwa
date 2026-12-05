@@ -24,6 +24,7 @@ const PATHS: Record<string, string> = {
   shuffle: 'M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
   search: 'M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5',
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6',
+  flag: 'M5 22V3M5 4h12l-2.5 4.5L17 13H5',
 };
 
 export default function Icon({ name, size = 20, className = '' }: { name: string; size?: number; className?: string }) {

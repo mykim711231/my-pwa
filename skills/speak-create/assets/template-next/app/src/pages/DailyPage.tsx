@@ -4,8 +4,7 @@ import { onPlaybackExit, playbackDelay } from '../lib/playbackLifecycle';
 import { Link, useSearchParams } from 'react-router-dom';
 import { loadLesson, loadMeta } from '../lib/contentLoader';
 import { useListeningTarget } from '../hooks/useListeningTarget';
-import { LISTENING_TARGETS, targetLines, type ListeningTarget } from '../lib/listeningTargets';
-import ListeningTargetSelector from '../components/ListeningTargetSelector';
+import { LISTENING_TARGETS, targetLines } from '../lib/listeningTargets';
 import { speakAsync, speakDialogueB, speakKorean, stopSpeak } from '../lib/tts';
 import { today, useProgressStore } from '../stores/useProgressStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
@@ -32,7 +31,7 @@ export default function DailyPage() {
   const routeId = params.get('id');
   const [id, setId] = useState<string | null>(routeId);
   const [lesson, setLesson] = useState<Lesson | null>(null);
-  const { target, setTarget } = useListeningTarget();
+  const { target } = useListeningTarget();
   const [state, setState] = useState<'idle' | 'running' | 'paused' | 'done'>('idle');
   const [step, setStep] = useState(0);
   const [left, setLeft] = useState<number>(STEPS[0].sec);
@@ -151,12 +150,6 @@ export default function DailyPage() {
     reset();
   }, [routeId, reset]);
 
-  const changeTarget = (next: ListeningTarget) => {
-    if (next === target) return;
-    reset();
-    setTarget(next);
-  };
-
   const remaining = STEPS.slice(step + 1).reduce((a, s) => a + s.sec, 0) + Math.max(0, left);
   const cur = STEPS[step];
   const line = lines[idx];
@@ -172,8 +165,7 @@ export default function DailyPage() {
         {state === 'running' || state === 'paused' ? <span className="font-mono text-lg">{mmss(remaining)}</span> : null}
       </div>
 
-      <ListeningTargetSelector value={target} onChange={changeTarget} enabled={lesson ? (value) => targetLines(lesson, value).length > 0 : undefined} />
-      {lesson && !lines.length && <p role="status" className="text-sm text-slate-500">선택한 대상의 문장이 없어요. 다른 대상을 선택해 주세요.</p>}
+      {lesson && !lines.length && <p role="status" className="text-sm text-slate-500">이 과에는 대화 문장이 없어요. 다른 과를 선택해 주세요.</p>}
       <p className="text-xs text-slate-500">{targetLabel} · {lines.length}문장 {isDone ? '· 오늘 완료' : ''}</p>
 
       {state === 'idle' && (

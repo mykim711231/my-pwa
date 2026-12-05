@@ -9,8 +9,7 @@ import { useReviewStore } from '../stores/useReviewStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import type { Lesson } from '../types/lesson';
 import { useListeningTarget } from '../hooks/useListeningTarget';
-import { LISTENING_TARGETS, targetLines, type ListeningItem, type ListeningTarget } from '../lib/listeningTargets';
-import ListeningTargetSelector from '../components/ListeningTargetSelector';
+import { LISTENING_TARGETS, targetLines, type ListeningItem } from '../lib/listeningTargets';
 import Icon from '../components/Icon';
 import ShadowPractice from '../components/ShadowPractice';
 
@@ -50,7 +49,7 @@ export default function MasteryPage() {
   const [meta, setMeta] = useState<Awaited<ReturnType<typeof loadMeta>>>([]);
   const id = params.get('id') ?? meta[0]?.id ?? '';
   const [lesson, setLesson] = useState<Lesson | null | undefined>(undefined);
-  const { target, setTarget } = useListeningTarget();
+  const { target } = useListeningTarget();
   const [stage, setStage] = useState<Stage>(0);
   const [quiz, setQuiz] = useState<{ correct: number; total: number } | null>(null);
   const [recall, setRecall] = useState<{ correct: number; total: number } | null>(null);
@@ -80,12 +79,6 @@ export default function MasteryPage() {
   const turns = useMemo(() => lesson ? targetLines(lesson, target) : [], [lesson, target]);
   const targetLabel = LISTENING_TARGETS.find(([value]) => value === target)?.[1];
   const all = usePlayAll(turns);
-
-  const changeTarget = (next: ListeningTarget) => {
-    if (next === target) return;
-    setTarget(next);
-    reset();
-  };
 
   const totalScore = quiz && recall
     ? Math.round(((quiz.correct / Math.max(1, quiz.total)) + (recall.correct / Math.max(1, recall.total))) * 50)
@@ -121,7 +114,6 @@ export default function MasteryPage() {
         </label>
       </div>
 
-      <ListeningTargetSelector value={target} onChange={changeTarget} enabled={(value) => targetLines(lesson, value).length > 0} />
       <p className="text-xs text-slate-500">{targetLabel} · {turns.length}문장</p>
 
       <ol className="grid grid-cols-3 gap-1" aria-label="진행 단계">
