@@ -67,9 +67,8 @@ for (const file of markdownFiles(args.root)) {
 }
 
 const mapPath = join(args.root, 'Doc', 'screen-source-map.md');
-if (!exists(mapPath)) {
-  warnings.push('Doc/screen-source-map.md가 없습니다. 화면-소스 매핑을 남기세요.');
-} else {
+// 화면-소스 매핑 문서는 선택이다. 있으면 5개 블록 매핑을 검사한다.
+if (exists(mapPath)) {
   const map = read(mapPath);
   for (const name of ['상황', '기본 대화', '응용 대화', '주요 단어', '묶음 단어']) {
     if (!map.includes(name)) errors.push(`screen-source-map.md에 '${name}' 매핑이 없습니다.`);
