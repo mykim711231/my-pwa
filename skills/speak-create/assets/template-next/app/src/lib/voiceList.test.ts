@@ -56,4 +56,17 @@ describe('pickVoice / pickAlternateVoice', () => {
     expect(b?.voiceURI).not.toBe(a?.voiceURI);
     expect(pickAlternateVoice([fakeVoice('Solo', 'en-US')], 'en-US', 'Solo')).toBeNull();
   });
+
+  it('B 자동 배정은 A와 반대 성별을 먼저 고른다', () => {
+    const zh = [fakeVoice('Huihui', 'zh-CN'), fakeVoice('Yaoyao', 'zh-CN'), fakeVoice('Kangkang', 'zh-CN')];
+    expect(pickAlternateVoice(zh, 'zh-CN', 'Huihui')?.name).toBe('Kangkang');
+    expect(pickAlternateVoice(zh, 'zh-CN', 'Kangkang')?.name).toBe('Huihui');
+  });
+
+  it('반대 성별이 없거나 성별을 모르면 첫 번째 다른 음성으로 돌아간다', () => {
+    const female = [fakeVoice('Huihui', 'zh-CN'), fakeVoice('Yaoyao', 'zh-CN')];
+    expect(pickAlternateVoice(female, 'zh-CN', 'Huihui')?.name).toBe('Yaoyao');
+    const unknown = [fakeVoice('Alpha', 'zh-CN'), fakeVoice('Beta', 'zh-CN')];
+    expect(pickAlternateVoice(unknown, 'zh-CN', 'Alpha')?.name).toBe('Beta');
+  });
 });

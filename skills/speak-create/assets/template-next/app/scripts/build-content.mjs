@@ -46,7 +46,7 @@ writeFileSync(join(out, 'common-words.json'), JSON.stringify(readCommonWords(joi
 // 전문가 검증 기록(Doc/review.json)을 화면에 전달한다. 없으면 초안(draft)으로 간주한다.
 const reviewPath = join(root, 'Doc', 'review.json');
 writeFileSync(join(out, 'review.json'), JSON.stringify(existsSync(reviewPath) ? JSON.parse(readFileSync(reviewPath, 'utf8')) : { status: 'draft' }));
-// 뜻 보강·음성 목록은 전문가 검증 뒤에 채운다(AGENTS.md: 음성은 가장 마지막). 지금은 빈 값.
+// 뜻 보강·음성 목록은 전문가 검증과 별개로 채울 수 있다. 지금은 빈 값.
 writeFileSync(join(out, 'ai-glosses.json'), JSON.stringify({ count: 0, entries: [] }));
 // 음원 목록: 이미 만든 매니페스트는 덮어쓰지 않는다. 없으면 음성 생성 단계 전까지 빈 값(캐시 대상 파일이 있어야 자동 저장이 실패하지 않는다).
 const langCode = String(course.locale).split('-')[0];

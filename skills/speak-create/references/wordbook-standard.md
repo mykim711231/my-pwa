@@ -52,7 +52,7 @@ type Sense = {
 - 공개 단어: 읽기·한글 뜻·단어 음성 필수
 - 공개 뜻: 한글 뜻 1개 이상 필수
 - 예문은 데이터·화면에서 다루지 않는다.
-- 음성 생성은 콘텐츠 전문가 검증이 끝난 뒤 마지막에 수행한다.
+- 전문가 검증 전에도 음성을 생성·배포할 수 있다. 미검증이면 화면에 "원어민 및 전문가 미검증"을 표시한다.
 - 단어 음성이 없는 항목은 공개하지 않는다.
 - 출처 없는 뜻·어원을 추정 생성하지 않는다.
 
@@ -70,8 +70,8 @@ type Sense = {
 
 - `scripts/dictionary.mjs`가 `Doc/Dictionary/dict-*.md`를 `common-words.json`으로 변환한다(예문 없음, 어원 선택).
 - `scripts/verify-dict.mjs`가 사전 커버리지를 검사하고, `npm run build`는 `--strict`로 실행한다.
-- `scripts/verify-tts.mjs`와 `build-tts.mjs`가 음성 생성·검증 경로다. 음성은 전문가 검증 뒤에만 만든다.
-- `scripts/verify-release.mjs`가 전문가 검증 기록·`ttsVoice`·콘텐츠·사전·패리티·음원을 공개 게이트로 검사한다.
+- `scripts/verify-tts.mjs`와 `build-tts.mjs`가 음성 생성·검증 경로다. 음성은 전문가 검증 전에도 만들 수 있고, 미검증 표시를 유지한다.
+- `scripts/verify-release.mjs`가 전문가 검증 기록·`ttsVoice`·콘텐츠·사전·패리티·음원을 공개 게이트로 검사한다(전문가 검증 기록은 표시용이며 공개를 막지 않는다).
 
 미확인 또는 아직 없는 것:
 

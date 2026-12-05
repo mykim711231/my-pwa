@@ -144,7 +144,7 @@ export function pickVoice(
 }
 
 /**
- * A 화자 음성과 다른 음성을 고른다. B 화자 자동 배정에 쓰며,
+ * A 화자 음성과 다른 음성을 고른다(반대 성별 우선). B 화자 자동 배정에 쓰며,
  * 다른 음성이 없으면 null을 돌려 호출한 쪽이 A로 폴백하게 한다.
  */
 export function pickAlternateVoice(
@@ -156,7 +156,11 @@ export function pickAlternateVoice(
   const online = typeof navigator === 'undefined' ? true : navigator.onLine;
   const usable = online ? pool : pool.filter((voice) => voice.localService !== false);
   const primary = pickVoice(voices, locale, primaryUri);
-  return usable.find((voice) => voice.voiceURI !== primary?.voiceURI) ?? null;
+  const others = usable.filter((voice) => voice.voiceURI !== primary?.voiceURI);
+  // 대화에서 화자가 구분되도록 A와 반대 성별을 먼저 고른다. 성별을 모르면 건너뛰고, 없으면 첫 번째 다른 음성.
+  const gender = primary ? voiceGender(primary) : null;
+  const opposite = gender ? others.find((voice) => { const g = voiceGender(voice); return g !== null && g !== gender; }) : undefined;
+  return opposite ?? others[0] ?? null;
 }
 
 /** Android Chrome first getVoices() can be empty. Poll briefly and listen for changes. */

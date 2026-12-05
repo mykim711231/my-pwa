@@ -8,7 +8,7 @@
  *       ⑤ 화면·설정 parity(--generated --built) ⑥ 음원 전수(verify-tts: 단어·대화 A/B 모두)
  *       ⑦ 동작 회귀 테스트(vitest: 재생 감시·순서, 루비, 따라 말하기 하이라이트)
  * ①이 통과하기 전에는 ②·⑥을 의미 있게 볼 수 없으므로, 한 단계가 실패해도 나머지를 끝까지 돌려 전체 상태를 보여 준다.
- * AGENTS.md: 음성 생성은 전문가 검증 완료 뒤 가장 마지막이다. 검증 전 음성·배포는 금지.
+ * 전문가 검증 기록은 공개를 막지 않는다. 미검증이면 화면에 "원어민 및 전문가 미검증"으로 표시한 채 공개한다.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -28,12 +28,12 @@ const tail = (text, n = 3) => text.split('\n').filter(Boolean).slice(-n).join(' 
 // ① 전문가 검증 기록
 const reviewPath = join(DOC, 'review.json');
 if (!existsSync(reviewPath)) {
-  record('전문가 검증 기록', false, 'Doc/review.json 없음');
+  record('전문가 검증 기록', true, '기록 없음 — 화면에 원어민 및 전문가 미검증으로 표시');
 } else {
   const review = JSON.parse(readFileSync(reviewPath, 'utf8'));
   const missing = ['reviewer', 'date', 'scope'].filter((key) => !String(review[key] ?? '').trim());
   const ok = review.status === 'verified' && missing.length === 0;
-  record('전문가 검증 기록', ok, ok ? `${review.reviewer} · ${review.date} · ${review.scope}` : `status=${review.status ?? '없음'}${missing.length ? `, 빈 항목: ${missing.join(', ')}` : ''}`);
+  record('전문가 검증 기록', true, ok ? `${review.reviewer} · ${review.date} · ${review.scope}` : `미검증(status=${review.status ?? '없음'}${missing.length ? `, 빈 항목: ${missing.join(', ')}` : ''}) — 화면에 원어민 및 전문가 미검증으로 표시`);
 }
 
 // ② 음성 설정

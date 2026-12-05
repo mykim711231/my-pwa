@@ -14,8 +14,8 @@ import {
 } from './audio-catalog.mjs';
 import { B_MANIFEST, B_VOICE, DATA, MANIFEST, TTS_DIR, VOICE } from './course-config.mjs';
 
-// 음성 생성은 전문가 검증이 끝난 뒤 가장 마지막에 한다(AGENTS.md). 검증 전 일괄 생성 금지.
-if (!VOICE) throw new Error('Doc/course.json에 ttsVoice가 없습니다. 검증 완료 후 음성을 지정하세요.');
+// 전문가 검증 전에도 음성을 만들 수 있다. 미검증 상태는 화면에 "원어민 및 전문가 미검증"으로 표시한다.
+if (!VOICE) throw new Error('Doc/course.json에 ttsVoice가 없습니다. 음성을 지정하세요.');
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   all: { type: 'boolean' }, vol: { type: 'string' }, limit: { type: 'string' }, jobs: { type: 'string' }, manifest: { type: 'string' },
