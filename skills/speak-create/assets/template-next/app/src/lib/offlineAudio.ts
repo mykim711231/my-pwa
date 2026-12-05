@@ -6,6 +6,8 @@ const WORKERS = 4;
 
 export type AudioVolume = { vol: number; total: number; available: number; files: string[]; bytes: number };
 
+type AudioSelection = { vol: number | 'all'; files: string[] };
+
 export const offlineAudioSupported = () => audioStoreSupported();
 
 export async function loadAudioCatalog(): Promise<AudioVolume[]> {
@@ -14,9 +16,9 @@ export async function loadAudioCatalog(): Promise<AudioVolume[]> {
   return response.json() as Promise<AudioVolume[]>;
 }
 
-function savedUrl(file: string, vol: number): string {
+function savedUrl(file: string, vol: AudioSelection['vol']): string {
   const url = new URL(`${BASE}tts/${file}`, window.location.origin);
-  url.searchParams.set('volume', String(vol));
+  if (vol !== 'all') url.searchParams.set('volume', String(vol));
   return url.href;
 }
 
@@ -37,17 +39,19 @@ export async function readStoredAudio(url: string): Promise<Blob | undefined> {
   return undefined;
 }
 
-export async function getStoredAudioCounts(volumes: AudioVolume[]): Promise<Record<number, number>> {
-  if (!offlineAudioSupported()) return {};
+export async function getStoredAudioStatus(volumes: AudioVolume[], allFiles: string[]) {
   const keys = new Set(await audioStore.keys());
-  return Object.fromEntries(volumes.map((volume) => [
-    volume.vol,
-    volume.files.filter((file) => keys.has(audioKey(savedUrl(file, volume.vol)))).length,
-  ]));
+  const count = (selection: AudioSelection) => selection.files.filter(
+    (file) => keys.has(audioKey(savedUrl(file, selection.vol))),
+  ).length;
+  return {
+    counts: Object.fromEntries(volumes.map((volume) => [volume.vol, count(volume)])),
+    done: count({ vol: 'all', files: allFiles }),
+  };
 }
 
-async function withVolumeLock<T>(vol: number, work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (navigator.locks) return await navigator.locks.request(`@@APP_ID@@-audio:${vol}`, { signal }, work);
+async function withAudioLock<T>(work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (navigator.locks) return navigator.locks.request('@@APP_ID@@-audio', { signal }, work);
   return work();
 }
 
@@ -68,14 +72,13 @@ async function storeFile(url: string, signal: AbortSignal) {
   }
 }
 
-export function downloadAudioVolume(volume: AudioVolume, signal: AbortSignal, onProgress: (saved: number) => void) {
-  return withVolumeLock(volume.vol, async () => {
+export function downloadAudioVolume(volume: AudioSelection, signal: AbortSignal) {
+  return withAudioLock(async () => {
     const keys = new Set(await audioStore.keys());
     const missing = volume.files.filter((file) => !keys.has(audioKey(savedUrl(file, volume.vol))));
     let savedCount = volume.files.length - missing.length;
     let next = 0;
     let outOfSpace = false;
-    onProgress(savedCount);
 
     const worker = async () => {
       while (!signal.aborted && !outOfSpace && next < missing.length) {
@@ -87,7 +90,6 @@ export function downloadAudioVolume(volume: AudioVolume, signal: AbortSignal, on
           if (signal.aborted) return;
           if (error instanceof DOMException && error.name === 'QuotaExceededError') outOfSpace = true;
         }
-        onProgress(savedCount);
       }
     };
     await Promise.all(Array.from({ length: WORKERS }, worker));
@@ -95,8 +97,12 @@ export function downloadAudioVolume(volume: AudioVolume, signal: AbortSignal, on
   }, signal);
 }
 
-export function deleteStoredAudioVolume(volume: AudioVolume, signal?: AbortSignal) {
-  return withVolumeLock(volume.vol, async () => {
-    await Promise.all(volume.files.map((file) => audioStore.delete(savedUrl(file, volume.vol))));
+export function deleteStoredAudioVolume(volume: AudioSelection, signal?: AbortSignal) {
+  return withAudioLock(async () => {
+    const batchSize = 100;
+    for (let i = 0; i < volume.files.length && !signal?.aborted; i += batchSize) {
+      const files = volume.files.slice(i, i + batchSize);
+      await Promise.all(files.map((file) => audioStore.delete(savedUrl(file, volume.vol))));
+    }
   }, signal);
 }

@@ -14,12 +14,12 @@ export default function AppUpdate({ compact = false }: { compact?: boolean }) {
                 : updateState === 'current' ? '현재 최신 버전을 사용하고 있어요.' : '새 버전을 자동으로 받아 다음 실행 때 적용해요.';
   if (compact && !updateReady) return null;
   return (
-    <div className="space-y-2" aria-label="앱 업데이트">
+    <div className={compact ? "mx-4 mt-2 rounded-xl border border-slate-200 bg-white p-3" : "space-y-2"} aria-label="앱 업데이트">
       {!compact && <p className="text-xs text-slate-500">현재 앱 버전 {__APP_VERSION__} · {__APP_BUILD__}</p>}
       <p role="status" className="text-sm">{message}</p>
-      <div className="flex flex-wrap gap-2">
-        {!compact && <button type="button" disabled={busy || !supported} onClick={() => void import('../lib/pwa').then((m) => m.checkForUpdate(true))} className="rounded-full border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-40">업데이트 확인</button>}
-      </div>
+      {!compact && <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy || !supported} onClick={() => void import('../lib/pwa').then((m) => m.checkForUpdate(true))} className="rounded-full border border-brand px-3 py-2 text-sm font-semibold text-brand disabled:opacity-40">업데이트 확인</button>
+      </div>}
     </div>
   );
 }

@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import {
   deleteStoredAudioVolume,
   downloadAudioVolume,
-  getStoredAudioCounts,
+  getStoredAudioStatus,
   loadAudioCatalog,
   offlineAudioSupported,
   type AudioVolume,
 } from '../lib/offlineAudio';
+import { allAudioFiles } from '../lib/offline';
+import { useOfflineStore } from '../stores/useOfflineStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 
-type Job = { kind: 'download' | 'delete'; controller: AbortController };
+type Job = { kind: 'download' | 'delete'; volume: number | 'all'; controller: AbortController };
 
 const size = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
 
@@ -25,6 +27,9 @@ export default function OfflineAudioSettings() {
   const autoDownload = useSettingsStore((state) => state.autoDownload);
   const setAutoDownload = useSettingsStore((state) => state.setAutoDownload);
   const [volumes, setVolumes] = useState<AudioVolume[]>();
+  const [allFiles, setAllFiles] = useState<string[]>([]);
+  const [totalSaved, setTotalSaved] = useState(0);
+  const autoBusy = useOfflineStore((state) => state.audio === 'checking' || state.audio === 'downloading');
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [busy, setBusy] = useState<Job['kind'] | 'stopping'>();
   const [notice, setNotice] = useState('');
@@ -34,33 +39,67 @@ export default function OfflineAudioSettings() {
 
   useEffect(() => {
     if (!supported) return;
-    let active = true;
-    void loadAudioCatalog()
-      .then(async (rows) => {
-        const saved = await getStoredAudioCounts(rows);
-        if (!active) return;
+    const abort = new AbortController();
+    let timer: number | undefined;
+    let changed = false;
+    let load: Promise<[AudioVolume[], string[]]> | undefined;
+    // IndexedDB sends one event per file. Read a single snapshot for both totals and rows.
+    const refresh = async () => {
+      try {
+        const [rows, files] = await (load ??= Promise.all([loadAudioCatalog(), allAudioFiles(abort.signal)]));
+        const saved = await getStoredAudioStatus(rows, files);
+        if (abort.signal.aborted) return;
         setVolumes(rows);
-        setCounts(saved);
-      })
-      .catch(() => { if (active) setLoadError(true); });
-    return () => { active = false; };
+        setAllFiles(files);
+        setCounts(saved.counts);
+        setTotalSaved(saved.done);
+        const state = useOfflineStore.getState();
+        if (state.manualAudio?.kind === 'all') {
+          useOfflineStore.setState({ manualAudio: { kind: 'all', done: saved.done, total: files.length } });
+        }
+        if (files.length && state.audio !== 'checking' && state.audio !== 'downloading') {
+          const audio = saved.done === files.length ? 'ready' : state.audio === 'ready' ? 'paused' : state.audio;
+          useOfflineStore.setState({ done: saved.done, total: files.length, audio });
+        }
+      } catch {
+        if (!abort.signal.aborted) setLoadError(true);
+      }
+    };
+    const scheduleRefresh = (delay: number) => {
+      changed = true;
+      if (timer !== undefined) return;
+      timer = window.setTimeout(async () => {
+        changed = false;
+        await refresh();
+        timer = undefined;
+        if (changed && !abort.signal.aborted) scheduleRefresh(300);
+      }, delay);
+    };
+    const onChanged = () => scheduleRefresh(300);
+    window.addEventListener('speak-audio-changed', onChanged);
+    scheduleRefresh(0);
+    return () => {
+      abort.abort();
+      window.clearTimeout(timer);
+      window.removeEventListener('speak-audio-changed', onChanged);
+    };
   }, [attempt, supported]);
 
   useEffect(() => () => {
     const job = current.current;
     current.current = null;
     job?.controller.abort();
+    if (job?.kind === 'download') useOfflineStore.setState({ manualAudio: null });
   }, []);
 
-  const downloadable = (volumes ?? []).filter((row) => row.files.length > 0 && (counts[row.vol] ?? 0) < row.files.length);
-  const deletable = (volumes ?? []).filter((row) => (counts[row.vol] ?? 0) > 0);
-  const totalSaved = (volumes ?? []).reduce((sum, row) => sum + (counts[row.vol] ?? 0), 0);
-  const totalFiles = (volumes ?? []).reduce((sum, row) => sum + row.files.length, 0);
+  const totalFiles = allFiles.length;
+  const all = { vol: 'all' as const, files: allFiles };
 
   const connectionKnown = typeof (navigator as Navigator & { connection?: { type?: string } }).connection?.type === 'string';
 
-  const run = async (rows: AudioVolume[], kind: Job['kind']) => {
-    if (current.current || !rows.length) return;
+  const run = async (selection: AudioVolume | typeof all, kind: Job['kind']) => {
+    if (current.current || !selection.files.length) return;
+    const label = selection.vol === 'all' ? '전체' : `${selection.vol}권`;
     const connection = (navigator as Navigator & { connection?: { type?: string } }).connection;
     if (kind === 'download' && wifiOnly && connection?.type === 'cellular') {
       setNotice('Wi-Fi에서만 받기 설정이 켜져 있어요. Wi-Fi에 연결한 뒤 다시 시도해 주세요.');
@@ -69,39 +108,38 @@ export default function OfflineAudioSettings() {
     if (kind === 'download' && wifiOnly && !connectionKnown
       && !window.confirm('이 기기는 연결 종류를 확인할 수 없어요.\nWi-Fi에 연결돼 있나요? 모바일 데이터라면 취소하세요.')) return;
     if (kind === 'delete') {
-      const label = rows.length === 1 ? `${rows[0].vol}권` : `전체 ${rows.length}권`;
-      const bytes = rows.reduce((sum, row) => sum + row.bytes, 0);
+      const sizeHint = 'bytes' in selection ? `(최대 ${formatSize(selection.bytes)})` : '';
       const extra = autoDownload ? '\n자동 저장이 켜져 있으면 다시 받기 때문에, 삭제하면 자동 저장도 함께 꺼요.' : '';
-      if (!window.confirm(`${label}에서 내려받은 음원(최대 ${formatSize(bytes)})을 지울까요?\n지운 뒤 녹음 음성으로 들으려면 다시 받아야 해요.${extra}`)) return;
+      if (!window.confirm(`${label}에서 내려받은 음원${sizeHint}을 지울까요?\n지운 뒤 녹음 음성으로 들으려면 다시 받아야 해요.${extra}`)) return;
       if (autoDownload) setAutoDownload(false);
     }
-    const job: Job = { kind, controller: new AbortController() };
+    const job: Job = { kind, volume: selection.vol, controller: new AbortController() };
     current.current = job;
     setBusy(kind);
     setNotice('');
+    if (kind === 'download') {
+      useOfflineStore.setState({
+        manualAudio: selection.vol === 'all' ? { kind: 'all', done: totalSaved, total: totalFiles } : { kind: 'volume' },
+      });
+    }
     // 자동 저장이 같은 파일을 동시에 받거나, 지운 파일을 다시 받지 않도록 수동 작업 동안 멈춘다.
-    const pwa = await import('../lib/pwa');
-    await pwa.holdOfflineDownload();
+    let release: (() => void) | undefined;
     let message = '';
     try {
+      const pwa = await import('../lib/pwa');
+      if (job.controller.signal.aborted) return;
+      release = pwa.releaseOfflineDownload;
+      await pwa.holdOfflineDownload();
+      if (job.controller.signal.aborted) return;
       if (kind === 'download') {
-        let outOfSpace = false;
-        let incomplete = false;
-        for (const row of rows) {
-          if (job.controller.signal.aborted || outOfSpace) break;
-          const result = await downloadAudioVolume(row, job.controller.signal, (saved) => {
-            if (current.current === job) setCounts((previous) => ({ ...previous, [row.vol]: saved }));
-          });
-          if (result.outOfSpace) outOfSpace = true;
-          else if (result.saved < row.files.length && !job.controller.signal.aborted) incomplete = true;
-        }
+        const result = await downloadAudioVolume(selection, job.controller.signal);
         message = job.controller.signal.aborted ? '다운로드를 중단했어요. 받은 파일은 이어서 사용할 수 있어요.'
-          : outOfSpace ? '기기의 저장공간이 부족해요. 공간을 확보한 뒤 이어받을 수 있어요.'
-          : incomplete ? '일부 음원을 받지 못했어요. 연결을 확인하고 다시 시도해 주세요.'
-          : rows.length === 1 ? `${rows[0].vol}권 음원을 저장했어요.` : `${rows.length}권 음원을 저장했어요.`;
+          : result.outOfSpace ? '기기의 저장공간이 부족해요. 공간을 확보한 뒤 이어받을 수 있어요.'
+          : result.saved < selection.files.length ? '일부 음원을 받지 못했어요. 연결을 확인하고 다시 시도해 주세요.'
+          : `${label} 음원을 저장했어요.`;
       } else {
-        for (const row of rows) await deleteStoredAudioVolume(row, job.controller.signal);
-        message = rows.length === 1 ? `${rows[0].vol}권에서 내려받은 음원을 지웠어요.` : `전체 ${rows.length}권의 내려받은 음원을 지웠어요.`;
+        await deleteStoredAudioVolume(selection, job.controller.signal);
+        message = `${label}에서 내려받은 음원을 지웠어요.`;
       }
     } catch {
       message = job.controller.signal.aborted ? '다운로드를 중단했어요.'
@@ -109,19 +147,12 @@ export default function OfflineAudioSettings() {
         : '저장한 음원을 지우지 못했어요. 다시 시도해 주세요.';
     } finally {
       if (current.current === job) {
-        try {
-          const next = await getStoredAudioCounts(rows);
-          if (current.current === job) setCounts((previous) => ({ ...previous, ...next }));
-        } catch {
-          message = '저장 상태를 확인하지 못했어요. 설정을 다시 열어 확인해 주세요.';
-        }
-      }
-      if (current.current === job) {
         current.current = null;
         setBusy(undefined);
-        setNotice(message);
+        setNotice(message || '다운로드를 중단했어요.');
+        if (kind === 'download') useOfflineStore.setState({ manualAudio: null });
       }
-      pwa.releaseOfflineDownload();
+      release?.();
     }
   };
 
@@ -138,17 +169,16 @@ export default function OfflineAudioSettings() {
         <p role="status" className="text-sm text-slate-600">음원 목록을 불러오는 중…</p>
       ) : (
         <>
-          {voiceMode === 'recorded' && totalSaved === 0 && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">녹음 음성을 선택했지만 저장된 음원이 아직 없어요. 아래 ‘전체 받기’나 권별 받기로 저장하면 오프라인에서도 들려요. 저장 전에는 인터넷이 연결돼 있어야 재생돼요.</p>}
+          {voiceMode === 'recorded' && !autoDownload && !busy && totalFiles > 0 && totalSaved === 0 && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">녹음 음성을 선택했지만 저장된 음원이 아직 없어요. 아래 ‘전체 받기’나 권별 받기로 저장하면 오프라인에서도 들려요. 저장 전에는 인터넷이 연결돼 있어야 재생돼요.</p>}
           {wifiOnly && !connectionKnown && <p className="text-xs text-slate-600">이 기기는 연결 종류를 알 수 없어 Wi-Fi 여부를 확인하지 못해요. 모바일 데이터에서는 직접 받지 않도록 주의해 주세요.</p>}
           <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-            <p className="text-sm font-medium">전체 {totalSaved.toLocaleString()}/{totalFiles.toLocaleString()}개 저장됨</p>
             <div className="flex flex-wrap gap-2">
               {busy === 'download' || busy === 'stopping' ? (
                 <button type="button" disabled={busy === 'stopping'} className="rounded-full border border-slate-300 px-3 py-2 text-sm font-semibold" onClick={() => { current.current?.controller.abort(); setBusy('stopping'); }}>{busy === 'stopping' ? '중단 중…' : '중단'}</button>
               ) : (
-                <button type="button" disabled={!!busy || !downloadable.length} className="rounded-full bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void run(downloadable, 'download')}>전체 받기</button>
+                <button type="button" disabled={!!busy || autoBusy || totalSaved === totalFiles} className="rounded-full bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void run(all, 'download')}>전체 받기</button>
               )}
-              <button type="button" disabled={!!busy || !deletable.length} className="rounded-full border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50" onClick={() => void run(deletable, 'delete')}>전체 삭제</button>
+              <button type="button" disabled={!!busy || !totalSaved} className="rounded-full border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50" onClick={() => void run(all, 'delete')}>전체 삭제</button>
             </div>
           </div>
           <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200">
@@ -156,17 +186,21 @@ export default function OfflineAudioSettings() {
               const n = row.files.length;
               const got = counts[row.vol] ?? 0;
               const done = n > 0 && got === n;
+              const activeVolume = busy === 'download' && current.current?.volume === row.vol;
+              const status = n === 0 ? '음원 준비 중'
+                : done ? `${n < row.total ? '제공 음원 저장 완료' : '저장 완료'} · ${formatSize(row.bytes)}`
+                : activeVolume ? `받는 중 ${got.toLocaleString()}/${n.toLocaleString()}개`
+                : `${got > 0 ? '일부 저장' : '미저장'} · 전체 ${formatSize(row.bytes)}`;
               return (
                 <li key={row.vol} className="space-y-2 p-3">
                   <div className="flex items-baseline justify-between gap-2 text-sm">
                     <b>{row.vol}권</b>
-                    <span className="text-slate-600">{n === 0 ? '음원 준비 중' : done ? '저장 완료' : `${got}/${n}개`} · {formatSize(row.bytes)}</span>
+                    <span className="text-slate-600">{status}</span>
                   </div>
-                  {n > 0 && <progress aria-label={`${row.vol}권 음원 저장`} value={got} max={n} className="h-2 w-full accent-brand" />}
                   {n > 0 && (
                     <div className="flex flex-wrap gap-2">
-                      {!done && <button type="button" disabled={!!busy} className="rounded-full bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void run([row], 'download')}>{got ? '이어받기' : '받기'}</button>}
-                      {got > 0 && <button type="button" disabled={!!busy} className="rounded-full border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50" onClick={() => void run([row], 'delete')}>{row.vol}권 삭제</button>}
+                      {!done && <button type="button" disabled={!!busy || autoBusy} className="rounded-full bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void run(row, 'download')}>{got ? '이어받기' : '받기'}</button>}
+                      {got > 0 && <button type="button" disabled={!!busy} className="rounded-full border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50" onClick={() => void run(row, 'delete')}>{row.vol}권 삭제</button>}
                     </div>
                   )}
                 </li>

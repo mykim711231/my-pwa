@@ -25,23 +25,31 @@ export async function volUrls(vol: number): Promise<string[]> {
   return [...new Set(urls.filter((url): url is string => !!url))];
 }
 
-async function manifestFiles(name: string, signal?: AbortSignal): Promise<string[]> {
-  const response = await fetch(`${B}data/${name}`, { signal });
-  if (!response.ok) throw new Error('음원 목록을 가져올 수 없어요.');
+async function manifestFiles(name: string, signal?: AbortSignal, cache?: Cache): Promise<string[]> {
+  const url = `${B}data/${name}`;
+  const response = cache ? await cache.match(url) : await fetch(url, { signal });
+  if (!response?.ok) throw new Error('음원 목록을 가져올 수 없어요.');
   const manifest: Record<string, string> = await response.json();
   const files = Object.values(manifest);
-  if (!files.length || files.some((file) => typeof file !== 'string' || !/^[a-f0-9]+\.mp3$/.test(file))) {
+  if (files.some((file) => typeof file !== 'string' || !/^[a-f0-9]+\.mp3$/.test(file))) {
     throw new Error('음원 목록을 확인할 수 없어요.');
   }
   return files;
 }
 
-export async function allAudioUrls(signal?: AbortSignal): Promise<string[]> {
-  const files = new Set(await manifestFiles(`${LANG.code}-tts-manifest.json`, signal));
+export async function allAudioFiles(signal?: AbortSignal, cache?: Cache): Promise<string[]> {
+  const files = new Set(await manifestFiles(`${LANG.code}-tts-manifest.json`, signal, cache));
   // B 화자 음성은 새 배포에서만 있으므로, 목록이 없으면 기본 음성만 받는다.
-  const bFiles = await manifestFiles(`${LANG.code}-b-tts-manifest.json`, signal).catch(() => []);
+  const bFiles = await manifestFiles(`${LANG.code}-b-tts-manifest.json`, signal, cache).catch((error) => {
+    if (cache) throw error;
+    return [];
+  });
   for (const file of bFiles) files.add(file);
-  return [...files].map((file) => `${B}tts/${file}`);
+  return [...files];
+}
+
+export async function allAudioUrls(signal?: AbortSignal, cache?: Cache): Promise<string[]> {
+  return (await allAudioFiles(signal, cache)).map((file) => `${B}tts/${file}`);
 }
 
 function isAudio(response: Response): boolean {
@@ -89,8 +97,10 @@ export function downloadAudioUrls(urls: string[], onProgress: (progress: Downloa
   if (signal?.aborted) abort();
   signal?.addEventListener('abort', abort, { once: true });
   const job = (async () => {
-    const queue = [...new Set(urls)];
-    const progress = { done: 0, failed: 0, total: queue.length };
+    const files = [...new Set(urls)];
+    const keys = new Set(await audioStore.keys());
+    const queue = files.filter((url) => !keys.has(audioKey(url)));
+    const progress = { done: files.length - queue.length, failed: 0, total: files.length };
     onProgress({ ...progress });
     const worker = async () => {
       while (queue.length && !controller.signal.aborted) {

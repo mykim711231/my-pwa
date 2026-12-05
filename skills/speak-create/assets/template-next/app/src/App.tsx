@@ -7,6 +7,7 @@ import HomePage from './pages/HomePage';
 import Footer from './components/Footer';
 import InstallModal from './components/InstallModal';
 import OfflineStatus from './components/OfflineStatus';
+import AppUpdate from './components/AppUpdate';
 import { BasicModeNotice, BasicModeUnavailable } from './components/BasicMode';
 import { isBasicMode } from './lib/compatibility';
 import { useSettingsStore } from './stores/useSettingsStore';
@@ -60,7 +61,10 @@ export default function App() {
   return (
     <div className="mx-auto max-w-xl min-h-screen min-h-[100dvh]">
       <TopBar />
-      <OfflineStatus compact />
+      {pathname !== '/settings' && <>
+        <OfflineStatus compact />
+        <AppUpdate compact />
+      </>}
       {basic && <BasicModeNotice />}
       <Suspense fallback={routeFallback}>
         <Routes>
