@@ -366,6 +366,10 @@ export default function SettingsPage() {
             <span className="inline-flex items-center gap-2"><Icon name="help" size={16} className="text-brand" /> 앱 정보 · 라이선스</span>
             <Icon name="chevronRight" size={16} className="text-slate-400" />
           </Link>
+          <Link to="/series" className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="inline-flex items-center gap-2"><Icon name="map" size={16} className="text-brand" /> Speak 시리즈 · 다른 언어 앱</span>
+            <Icon name="chevronRight" size={16} className="text-slate-400" />
+          </Link>
           <Link to="/help" className="flex items-center justify-between gap-3 px-4 py-3">
             <span className="inline-flex items-center gap-2"><Icon name="help" size={16} className="text-brand" /> 도움말 · 설치·음성 안내</span>
             <Icon name="chevronRight" size={16} className="text-slate-400" />

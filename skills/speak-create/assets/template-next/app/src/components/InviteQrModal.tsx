@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { openInChromeUrl } from '../lib/inapp';
 
 /** 앱 주소 QR — 카메라가 인식해야 하므로 테마와 무관하게 흰 배경/검은 모듈 고정 */
-export default function InviteQrModal({ url, onClose }: { url: string; onClose: () => void }) {
+export default function InviteQrModal({ url, onClose, name, qrSrc }: { url: string; onClose: () => void; name?: string; qrSrc?: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export default function InviteQrModal({ url, onClose }: { url: string; onClose: 
         <p className="font-semibold">휴대폰 카메라로 아래 그림을 비추면 앱이 열려요. QR은 휴대폰 기본 브라우저로 열립니다. 설치 화면에서 Chrome에서 설치를 눌러 주세요.</p>
         <div className="mt-4 flex justify-center">
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <img src={`${import.meta.env.BASE_URL}icons/@@APP_ID@@-qr.svg`} width={224} height={224} alt="@@APP_NAME@@ 주소 QR 코드" className="h-56 w-56 max-w-full" />
+            <img src={qrSrc ?? `${import.meta.env.BASE_URL}icons/@@APP_ID@@-qr.svg`} width={224} height={224} alt={`${name ?? '@@APP_NAME@@'} 주소 QR 코드`} className="h-56 w-56 max-w-full" />
           </div>
         </div>
         <ol className="mt-5 space-y-2 text-sm">

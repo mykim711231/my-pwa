@@ -190,6 +190,7 @@ export default function HomePage() {
         <span className="min-w-0 flex-1"><b className="block">편하게 듣기</b><span className="text-sm text-slate-500">바로 듣기 {meta.length || 240}과</span></span>
         <Icon name="chevronRight" size={16} className="text-slate-400" />
       </Link>
+      <Link to="/series" className="block text-center text-sm text-slate-500 underline">다른 언어 Speak 앱 보기</Link>
       {shareOpen && <InviteQrModal url={appUrl} onClose={() => setShareOpen(false)} />}
     </main>
   );

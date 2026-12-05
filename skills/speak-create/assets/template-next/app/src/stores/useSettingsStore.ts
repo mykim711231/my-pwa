@@ -20,6 +20,8 @@ export type SettingsData = {
   fadeReading: boolean;
   theme: Theme;
   keepAwake: boolean;
+  /** 편하게 듣기 재생 중 터치를 막아 화면 이동을 방지한다. */
+  passiveLock: boolean;
   ttsVolume: number;
   wifiOnlyDownloads: boolean;
   autoDownload: boolean;
@@ -53,6 +55,7 @@ export const STUDY_SETTING_DEFAULTS = {
   fadeReading: false,
   theme: 'light' as Theme,
   keepAwake: false,
+  passiveLock: false,
   ttsVolume: 1,
   wifiOnlyDownloads: false,
   autoDownload: true,
@@ -85,6 +88,7 @@ type S = SettingsData & {
   setLevel: (v: StudyLevel) => void;
   setTheme: (v: Theme) => void;
   setKeepAwake: (v: boolean) => void;
+  setPassiveLock: (v: boolean) => void;
   setTtsVolume: (v: number) => void;
   setWifiOnlyDownloads: (v: boolean) => void;
   setAutoDownload: (v: boolean) => void;
@@ -119,6 +123,7 @@ export const useSettingsStore = create<S>()(
       setLevel: (level) => set({ level }),
       setTheme: (theme) => set({ theme }),
       setKeepAwake: (keepAwake) => set({ keepAwake }),
+      setPassiveLock: (passiveLock) => set({ passiveLock }),
       setTtsVolume: (ttsVolume) => set({ ttsVolume }),
       setWifiOnlyDownloads: (wifiOnlyDownloads) => set({ wifiOnlyDownloads }),
       setAutoDownload: (autoDownload) => set({ autoDownload }),

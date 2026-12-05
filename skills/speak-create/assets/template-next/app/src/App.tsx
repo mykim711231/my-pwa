@@ -10,6 +10,7 @@ import OfflineStatus from './components/OfflineStatus';
 import { BasicModeNotice, BasicModeUnavailable } from './components/BasicMode';
 import { isBasicMode } from './lib/compatibility';
 import { useSettingsStore } from './stores/useSettingsStore';
+import { markSeriesInstalled } from './lib/series';
 
 const PathPage = lazy(() => import('./pages/PathPage'));
 const LessonPage = lazy(() => import('./pages/LessonPage'));
@@ -25,6 +26,7 @@ const PronunciationPage = lazy(() => import('./pages/PronunciationPage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
 const HelpPage = lazy(() => import('./pages/HelpPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
+const SeriesPage = lazy(() => import('./pages/SeriesPage'));
 
 const routeFallback = <div className="p-6 text-sm text-slate-500">불러오는 중…</div>;
 
@@ -74,6 +76,7 @@ export default function App() {
     };
   }, [keepAwake]);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { markSeriesInstalled(); }, []);
   return (
     <div className="mx-auto max-w-xl min-h-screen min-h-[100dvh]">
       <TopBar />
@@ -98,6 +101,7 @@ export default function App() {
           <Route path="/pronunciation" element={<PronunciationPage />} />
           <Route path="/help" element={<HelpPage />} />
           <Route path="/settings/about" element={<AboutPage />} />
+          <Route path="/series" element={<SeriesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
