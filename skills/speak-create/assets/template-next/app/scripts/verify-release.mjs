@@ -6,6 +6,7 @@
  *
  * 순서: ① 전문가 검증 기록(Doc/review.json) ② 음성 설정(ttsVoice) ③ 교재 검증 ④ 사전 검증(--strict)
  *       ⑤ 화면·설정 parity(--generated --built) ⑥ 음원 전수(verify-tts: 단어·대화 A/B 모두)
+ *       ⑦ 동작 회귀 테스트(vitest: 재생 감시·순서, 루비, 따라 말하기 하이라이트)
  * ①이 통과하기 전에는 ②·⑥을 의미 있게 볼 수 없으므로, 한 단계가 실패해도 나머지를 끝까지 돌려 전체 상태를 보여 준다.
  * AGENTS.md: 음성 생성은 전문가 검증 완료 뒤 가장 마지막이다. 검증 전 음성·배포는 금지.
  */
@@ -47,6 +48,14 @@ for (const [name, script, args] of [
 ]) {
   const r = run(script, args);
   record(name, r.ok, tail(r.out));
+}
+
+// ⑦ 동작 회귀 테스트
+const vitest = join(here, '..', 'node_modules', 'vitest', 'vitest.mjs');
+if (!existsSync(vitest)) record('동작 회귀 테스트', false, 'node_modules/vitest 없음 — npm ci 실행');
+else {
+  const r = spawnSync(process.execPath, [vitest, 'run'], { cwd: join(here, '..'), encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
+  record('동작 회귀 테스트', r.status === 0, tail(`${r.stdout ?? ''}${r.stderr ?? ''}`, 4));
 }
 
 console.log('verify:release');

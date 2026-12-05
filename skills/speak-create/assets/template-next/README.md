@@ -39,12 +39,13 @@ EngSpeak의 TTS·검증 스크립트는 언어 중립 `.mjs`로 이식했다(`co
 
 ## verify:release — 공개 게이트 (단계 6)
 
-`npm run verify:release`는 음성을 만들지 않고 **공개 가능 여부만** 검사한다. 6개가 모두 통과해야 exit 0이다.
+`npm run verify:release`는 음성을 만들지 않고 **공개 가능 여부만** 검사한다. 7개가 모두 통과해야 exit 0이다.
 
 1. 전문가 검증 기록: `Doc/review.json`이 `status: "verified"`이고 `reviewer`·`date`·`scope`가 채워져 있다.
 2. `Doc/course.json`에 `ttsVoice`(필요하면 `ttsVoiceB`)가 있다.
 3. `verify-content` 오류 0.  4. `verify-dict --strict` 누락 0.  5. `verify-parity --generated --built` 불일치 0.
 6. `verify-tts --all`: 단어·대화(A/B) 음원이 전부 있다.
+7. `npm test`(vitest): 동작 회귀 테스트. 재생 감시(`tts.ts`)·원문→한국어 순서·B 화자 음성, 루비(`ruby.ts`), 따라 말하기 `aria-current`·스크롤, 따라가기 훅, 읽기 표기. 언어 설정은 `src/test/fakeLang.ts`로 대체해 앱마다 같은 결과가 나온다. 실제 기기 동작은 검사하지 않는다.
 
 순서(AGENTS.md): 전문가 검증 → `review.json`을 verified로 → `ttsVoice` 지정 → `build:tts` → `verify:release`. 검증 전 음성 생성·배포 금지.
 `Doc/review.json`은 `build-content`가 `public/data/review.json`으로 복사하고, 화면의 "AI 초안 · 원어민 미검증" 배너(`DraftBanner`)는 verified일 때만 사라진다. 기록이 없으면 초안으로 본다.

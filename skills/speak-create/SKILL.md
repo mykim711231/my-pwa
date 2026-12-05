@@ -29,11 +29,12 @@ npm run build:content
 npm run verify:content
 npm run verify:dict
 npm run verify:parity -- --generated --built
+npm test
 npm run build
 npm run verify:release
 ```
 
-`verify:release`는 전문가 검증 기록(`Doc/review.json`), `ttsVoice`, 콘텐츠·사전·패리티, 음원 6개 게이트를 본다. 음성은 전문가 검증 뒤 가장 마지막에 `npm run build:tts`로 만든다. 검증 전 음성 생성·배포 금지.
+`verify:release`는 전문가 검증 기록(`Doc/review.json`), `ttsVoice`, 콘텐츠·사전·패리티, 음원, 동작 회귀 테스트 7개 게이트를 본다. `npm test`(vitest)는 기기 음성 재생 감시·원문→한국어 순서·B 화자 음성, 루비, 따라 말하기 하이라이트·스크롤, 플래시카드 읽기를 검사한다. 음성은 전문가 검증 뒤 가장 마지막에 `npm run build:tts`로 만든다. 검증 전 음성 생성·배포 금지.
 
 7. 콘텐츠 품질은 `speak-quality`(Markdown·사전·TTS·화면 검사 스크립트)로 확인한다. 이 스킬의 `verify:*`는 데이터·파일·화면 구조를, `speak-quality`는 교재 언어 품질을 맡는다.
 8. 기기 동작은 자동 검증이 없다. 백그라운드 전환 후 음성·타이머 정지, 콜드·웜 스타트, 오프라인, 업데이트 후 흰 화면 없음을 [기준](references/speak-series.md#학습-재생)에 따라 직접 확인하고 확인한 범위만 보고한다.

@@ -67,7 +67,15 @@
     "scripts/course-config.mjs",
     "public/icons/icon.svg",
     "scripts/verify-release.mjs",
-    "src/components/DraftBanner.tsx"
+    "src/components/DraftBanner.tsx",
+    "vitest.config.ts",
+    "src/test/fakeLang.ts",
+    "src/lib/tts.test.ts",
+    "src/lib/voiceList.test.ts",
+    "src/lang/ruby.test.ts",
+    "src/lang/reading.test.ts",
+    "src/hooks/usePlaybackFollow.test.tsx",
+    "src/components/ShadowPractice.test.tsx"
   ],
   "settingsSections": [
     "화면",
@@ -84,6 +92,7 @@
     "dev",
     "build",
     "preview",
+    "test",
     "build:content",
     "build:tts",
     "verify:tts",
