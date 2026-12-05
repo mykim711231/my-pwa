@@ -219,6 +219,7 @@ function Recall({ turns, onWrong, onDone }: { turns: ListeningItem[]; onWrong: (
   const [correct, setCorrect] = useState(0);
   const playback = useRef<AbortController | null>(null);
   const t = cards[i];
+  const autoPlay = useSettingsStore((state) => state.flashcardAutoPlay);
   const stopPlayback = useCallback(() => {
     if (!playback.current) return;
     playback.current.abort();
@@ -253,7 +254,7 @@ function Recall({ turns, onWrong, onDone }: { turns: ListeningItem[]; onWrong: (
         {!flipped ? <div><p className="text-lg font-semibold">{t.ko}</p><p className="mt-2 text-xs text-slate-500">@@LANG_KO@@로 말해 본 뒤 뒤집어 확인하세요.</p></div>
           : <div><p className="text-sm text-slate-500">{t.ko}</p><p lang={LANG.code} className="mt-2 font-target text-xl">{t.tl}</p><button type="button" aria-label="정답 듣기" onClick={() => void playAnswer()} className="mt-2 text-brand"><Icon name="speaker" size={16} /></button></div>}
       </div>
-      {!flipped ? <button type="button" onClick={() => setFlipped(true)} className="w-full rounded-full bg-brand py-2 font-semibold text-white">뒤집기</button>
+      {!flipped ? <button type="button" onClick={() => { setFlipped(true); if (autoPlay) void playAnswer(); }} className="w-full rounded-full bg-brand py-2 font-semibold text-white">뒤집기</button>
         : <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => grade(false)} className="rounded-xl border-2 border-red-300 bg-red-50 py-3 font-bold text-red-700">못함</button><button type="button" onClick={() => grade(true)} className="rounded-xl border-2 border-brand bg-brand-50 py-3 font-bold text-brand">맞음</button></div>}
     </section>
   );
