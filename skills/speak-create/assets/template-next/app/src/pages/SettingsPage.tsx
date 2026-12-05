@@ -22,6 +22,21 @@ import BackupSettings from '../components/BackupSettings';
 
 const pill = 'inline-flex items-center gap-1.5 rounded-full border border-brand px-3 py-1.5 text-sm font-semibold text-brand';
 
+// 음성 미리 듣기 문장. 선택한 음성의 언어로 읽어야 하므로 학습 언어별로 둔다.
+const PREVIEW_SAMPLE: Record<string, string> = {
+  ar: 'مرحبًا، أهلًا بك في تعلم العربية.',
+  de: 'Hallo, willkommen beim Deutschlernen.',
+  en: 'Could I get a latte?',
+  es: 'Hola, bienvenido a aprender español.',
+  fr: 'Bonjour, bienvenue dans l’apprentissage du français.',
+  id: 'Halo, selamat datang di pelajaran bahasa Indonesia.',
+  ja: 'こんにちは、日本語の勉強へようこそ。',
+  ru: 'Здравствуйте, добро пожаловать на уроки русского языка.',
+  th: 'สวัสดี ยินดีต้อนรับสู่การเรียนภาษาไทย',
+  vi: 'Xin chào, chào mừng bạn đến với bài học tiếng Việt.',
+  zh: '你好，欢迎学习中文。',
+};
+
 export default function SettingsPage() {
   const s = useSettingsStore();
   const basic = isBasicMode();
@@ -246,7 +261,7 @@ export default function SettingsPage() {
               onChange={(event) => s.setTtsVolume(event.currentTarget.valueAsNumber)} />
           </Row>
           <Row label="음성 미리 듣기">
-            <button type="button" className={pill} onClick={() => { clearPreview(); speak('Could I get a latte?'); }}>
+            <button type="button" className={pill} onClick={() => { clearPreview(); speak(PREVIEW_SAMPLE[LANG.code] ?? PREVIEW_SAMPLE.en); }}>
               <Icon name="speaker" size={16} /> 들어보기
             </button>
           </Row>
