@@ -116,7 +116,7 @@
     "pages": [
       "KanaPage.tsx"
     ],
-    "settingsSections": ["소리", "한국어 뜻 읽기", "화면", "글자 표시", "인터넷 없이 듣기", "기록 백업", "정보", "초기화"]
+    "settingsSections": []
   },
   "builtIcons": [
     "icon-192.png",

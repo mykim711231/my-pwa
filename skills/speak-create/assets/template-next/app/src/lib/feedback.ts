@@ -6,7 +6,8 @@ import { LANG } from '../lang/config';
  * url이 비어 있으면 앱에서 제보 링크를 숨긴다.
  */
 export const FEEDBACK_FORM = {
-  url: 'https://docs.google.com/forms/d/e/1FAIpQLSd5Nc7GL63H0w1h4zvcoPnVDPkgqqGwbraKQy5A6jRmhIdRHA/viewform',
+  // 제보 기능 잠시 끔. 다시 켜려면 url에 'https://docs.google.com/forms/d/e/1FAIpQLSd5Nc7GL63H0w1h4zvcoPnVDPkgqqGwbraKQy5A6jRmhIdRHA/viewform'를 넣는다.
+  url: '',
   entries: { app: 'entry.592514968', place: 'entry.79488942', version: 'entry.1697682015' },
 };
 

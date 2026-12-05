@@ -41,13 +41,13 @@ export default function PathPage() {
     <main className="p-4 pb-28 space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold">학습 경로</h1>
+          <h1 className="text-xl font-bold">교재 목차</h1>
           {!!volumeCount && <p className="text-xs text-slate-500">{volumeCount}권 · {meta?.length}과</p>}
         </div>
         <Link to="/" className="text-sm text-slate-500">홈</Link>
       </div>
 
-      {!meta && <p role="status" className="text-sm text-slate-600">학습 경로를 불러오는 중…</p>}
+      {!meta && <p role="status" className="text-sm text-slate-600">목차를 불러오는 중…</p>}
       {meta?.length === 0 && <p role="status" className="text-sm text-slate-600">교재 목록을 불러오지 못했어요.</p>}
       {!!volumeCount && (
         <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="레벨 선택">

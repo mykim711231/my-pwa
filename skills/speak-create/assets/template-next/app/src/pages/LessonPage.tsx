@@ -271,7 +271,7 @@ export default function LessonPage() {
 
   return (
     <main ref={follow.readingRef} className="p-4 pb-28 space-y-4">
-      <Link to="/path" className="inline-flex items-center gap-1 text-sm text-slate-500"><Icon name="chevronLeft" size={16} /> 학습 경로</Link>
+      <Link to="/path" className="inline-flex items-center gap-1 text-sm text-slate-500"><Icon name="chevronLeft" size={16} /> 목차</Link>
 
       <header>
         <p className="text-xs font-semibold text-brand">Vol.{lesson.vol} · {lesson.no}과</p>

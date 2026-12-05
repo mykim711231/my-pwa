@@ -170,3 +170,48 @@ describe('녹음 음원 매니페스트', () => {
     expect(requested.some((url) => url.includes('xx-b-tts-manifest.json'))).toBe(true);
   });
 });
+
+describe('기기 음성이 없으면 녹음 음성으로 자동 전환', () => {
+  // 재생기(Audio)는 모듈에서 한 번만 만들어 재사용하므로, 기록 배열은 테스트마다 바꿔 끼운다.
+  let played: string[] = [];
+  class FakeAudio {
+    src = ''; muted = false; volume = 1; playbackRate = 1; currentTime = 0; crossOrigin: string | null = null;
+    onplaying: (() => void) | null = null; onended: (() => void) | null = null; onerror: (() => void) | null = null;
+    pause() {}
+    play() { played.push(this.src); this.onplaying?.(); return Promise.resolve(); }
+  }
+  beforeEach(() => {
+    played = [];
+    vi.stubGlobal('Audio', FakeAudio);
+    vi.stubGlobal('fetch', async (url: string) => ({ ok: true, json: async () => (url.includes('-b-tts-manifest') ? { hi: 'b-file.mp3' } : { hi: 'a-file.mp3' }) }));
+  });
+
+  it('학습 언어 음성이 없으면 기기 음성 설정이어도 녹음 mp3를 재생한다', async () => {
+    synth.voices = [fakeVoice('Yuna', 'ko-KR')];
+    void speakAsync('hi');
+    await tick(10);
+    expect(played.some((src) => /a-file\.mp3$/.test(src))).toBe(true);
+    expect(synth.spoken.filter((u) => u.lang.startsWith('en'))).toHaveLength(0);
+  });
+
+  it('B 화자도 음성이 없으면 B 녹음 mp3를 쓴다', async () => {
+    synth.voices = [fakeVoice('Yuna', 'ko-KR')];
+    void speakDialogueB('hi');
+    await tick(10);
+    expect(played.some((src) => /b-file\.mp3$/.test(src))).toBe(true);
+  });
+
+  it('단일 음성 설정이어도 음성이 없으면 B 녹음 mp3를 쓴다', async () => {
+    synth.voices = [fakeVoice('Yuna', 'ko-KR')];
+    useSettingsStore.setState({ deviceAB: false });
+    void speakDialogueB('hi');
+    await tick(10);
+    expect(played.some((src) => /b-file\.mp3$/.test(src))).toBe(true);
+  });
+
+  it('학습 언어 음성이 있으면 기기 음성을 그대로 쓴다', () => {
+    void speakAsync('hi');
+    expect(last().text).toBe('hi');
+    expect(played).toHaveLength(0);
+  });
+});

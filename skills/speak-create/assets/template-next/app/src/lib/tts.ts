@@ -64,13 +64,19 @@ function unlockAudio() {
 if (typeof document !== 'undefined') {
   const onGesture = () => {
     // 기기 음성은 <audio> 세션과 섞이면 iOS에서 시작이 늦어지므로 녹음 음성일 때만 잠금을 푼다.
-    if (useSettingsStore.getState().voiceMode === 'device') return;
+    if (useSettingsStore.getState().voiceMode === 'device' && hasDeviceVoice(null)) return;
     unlockAudio();
     document.removeEventListener('pointerdown', onGesture, true);
     document.removeEventListener('keydown', onGesture, true);
   };
   document.addEventListener('pointerdown', onGesture, true);
   document.addEventListener('keydown', onGesture, true);
+}
+
+/** 학습 언어의 기기 음성이 있는지. 없으면 기기 음성 설정이어도 녹음 음성으로 대신 재생한다. */
+function hasDeviceVoice(voiceUri: string | null): boolean {
+  if (!ttsSupported()) return false;
+  return pickVoice(window.speechSynthesis.getVoices(), LANG.locale, voiceUri) !== null;
 }
 
 export function stopSpeak() {
@@ -195,7 +201,7 @@ async function speakResolved(
       a.onerror = fallback;
       a.play().catch(fallback);
     };
-    if (useSettingsStore.getState().voiceMode === 'device') return useDeviceVoice();
+    if (useSettingsStore.getState().voiceMode === 'device' && hasDeviceVoice(voiceUri)) return useDeviceVoice();
     void resolveUrl().then((url) => { if (url) void play(url); else retryPrimary(); });
   });
 }
@@ -206,8 +212,9 @@ export function speakAsync(text: string, rate = useSettingsStore.getState().rate
 
 export function speakDialogueB(text: string, rate = useSettingsStore.getState().rate): Promise<void> {
   const { voiceMode, deviceAB, voiceUri, voiceUriB } = useSettingsStore.getState();
-  if (voiceMode === 'device' && !deviceAB) return speakAsync(text, rate);
-  if (voiceMode === 'device') {
+  const recordedFallback = voiceMode === 'device' && !hasDeviceVoice(voiceUri);
+  if (voiceMode === 'device' && !deviceAB && !recordedFallback) return speakAsync(text, rate);
+  if (voiceMode === 'device' && !recordedFallback) {
     const voices = ttsSupported() ? window.speechSynthesis.getVoices() : [];
     const bUri = findVoice(cleanVoices(voices, LANG.locale), voiceUriB)?.voiceURI
       ?? pickAlternateVoice(voices, LANG.locale, voiceUri)?.voiceURI
