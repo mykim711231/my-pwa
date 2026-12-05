@@ -11,6 +11,27 @@ function hasField(body, names) {
   return names.some((name) => new RegExp(`^\\s*-\\s*${name}\\s*:`, 'm').test(body));
 }
 
+// 단어 표 열(표준). 품사·어원은 확실하지 않으면 비워 둔다.
+const WORD_COLUMNS = ['단어', '발음', '품사', '뜻', '어원', '예문', '예문 발음', '예문 뜻'];
+const REQUIRED_COLUMNS = ['단어', '발음', '뜻', '예문', '예문 뜻'];
+
+function tableRows(body) {
+  const lines = body.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('|'));
+  const cells = lines.map((line) => line.replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((cell) => cell.trim()));
+  if (!cells.length) return { header: null, rows: [] };
+  return { header: cells[0], rows: cells.slice(1).filter((row) => !row.every((cell) => /^:?-+:?$/.test(cell))) };
+}
+
+function checkWordRows(file, label, rows) {
+  if (!rows.length) errors.push(`${file}: ${label} 항목이 없습니다.`);
+  for (const row of rows) {
+    if (row.length !== WORD_COLUMNS.length) { errors.push(`${file}: ${label} '${row[0]}' 열 수가 ${row.length}개입니다.`); continue; }
+    for (const name of REQUIRED_COLUMNS) {
+      if (!row[WORD_COLUMNS.indexOf(name)]) errors.push(`${file}: ${label} '${row[0]}'에 ${name}이 비어 있습니다.`);
+    }
+  }
+}
+
 function turnsOf(body) {
   const lines = body.split('\n');
   const turns = [];
@@ -58,18 +79,16 @@ for (const file of markdownFiles(args.root)) {
   }
 
   const situation = section(text, '상황');
-  for (const field of ['관계', '목표', '격식', '검색어', '학습 결과']) {
-    if (!hasField(situation, [field])) errors.push(`${file}: 상황에 '${field}'가 없습니다.`);
-  }
-  if (!hasField(situation, ['채널·장소', '채널']) || !hasField(situation, ['채널·장소', '장소'])) {
-    errors.push(`${file}: 상황에 '채널·장소'가 없습니다.`);
-  }
+  if (!situation.replace(/\s+/g, '')) errors.push(`${file}: 상황 설명이 비어 있습니다.`);
 
   for (const tab of ['기본 대화', '응용 대화']) {
     const blocks = dialogueBlocks(section(text, tab), tab, file);
     if (blocks.length < 1 || blocks.length > 2) errors.push(`${file}: ${tab} 서브 상황은 1~2개여야 합니다. 현재 ${blocks.length}개`);
     for (const block of blocks) {
       if (!block.title) errors.push(`${file}: ${tab} 서브 상황 제목이 없습니다.`);
+      for (const field of ['관계', '채널·장소', '목표']) {
+        if (!hasField(block.body, [field])) errors.push(`${file}: ${tab} '${block.title}'에 '${field}'가 없습니다.`);
+      }
       if (block.turns.length < 6 || block.turns.length > 8) errors.push(`${file}: ${tab} '${block.title}' 발화는 6~8개여야 합니다. 현재 ${block.turns.length}개`);
       const speakers = new Set(block.turns.map((turn) => turn.speaker));
       if (!speakers.has('A') || !speakers.has('B')) errors.push(`${file}: ${tab} '${block.title}'에 A와 B가 모두 있어야 합니다.`);
@@ -82,30 +101,20 @@ for (const file of markdownFiles(args.root)) {
     else details.applied += blocks.length;
   }
 
-  const main = section(text, '주요 단어');
-  const words = h3Blocks(main);
-  if (!words.length) errors.push(`${file}: 주요 단어 항목이 없습니다.`);
-  for (const word of words) {
-    if (!hasField(word.body, ['읽기·발음', '읽기', '발음'])) errors.push(`${file}: 주요 단어 '${word.title}'에 읽기·발음이 없습니다.`);
-    if (!hasField(word.body, ['품사'])) errors.push(`${file}: 주요 단어 '${word.title}'에 품사가 없습니다.`);
-    if (!hasField(word.body, ['문맥상 뜻', '뜻'])) errors.push(`${file}: 주요 단어 '${word.title}'에 뜻이 없습니다.`);
-    if (!hasField(word.body, ['예문'])) errors.push(`${file}: 주요 단어 '${word.title}'에 예문이 없습니다.`);
-    if (!hasField(word.body, ['번역'])) errors.push(`${file}: 주요 단어 '${word.title}'에 번역이 없습니다.`);
-    if (!hasField(word.body, ['출처'])) errors.push(`${file}: 주요 단어 '${word.title}'에 출처가 없습니다.`);
-  }
-  details.mainWords += words.length;
+  const main = tableRows(section(text, '주요 단어'));
+  if (!main.header) errors.push(`${file}: 주요 단어 표가 없습니다.`);
+  else if (main.header.join('|') !== WORD_COLUMNS.join('|')) errors.push(`${file}: 주요 단어 표 열이 표준과 다릅니다: ${main.header.join('|')}`);
+  checkWordRows(file, '주요 단어', main.rows);
+  details.mainWords += main.rows.length;
 
-  const groups = section(text, '묶음 단어');
-  const groupBlocks = h3Blocks(groups);
+  const groupBlocks = h3Blocks(section(text, '묶음 단어'));
   if (!groupBlocks.length) errors.push(`${file}: 묶음 단어 그룹이 없습니다.`);
   for (const group of groupBlocks) {
-    if (!hasField(group.body, ['설명'])) errors.push(`${file}: 묶음 단어 '${group.title}'에 설명이 없습니다.`);
-    const rows = group.body.split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line.startsWith('- ') && line.includes('|'))
-      .map((line) => line.slice(2).split('|').map((cell) => cell.trim()))
-      .filter((cells) => cells[0] && cells[0] !== '표제어' && !/^-+$/.test(cells[0]));
-    if (rows.length < 2 || rows.length > 6) errors.push(`${file}: 묶음 단어 '${group.title}'은 2~6개여야 합니다. 현재 ${rows.length}개`);
+    const table = tableRows(group.body);
+    if (!table.header) errors.push(`${file}: 묶음 단어 '${group.title}'에 표가 없습니다.`);
+    else if (table.header.join('|') !== WORD_COLUMNS.join('|')) errors.push(`${file}: 묶음 단어 '${group.title}' 표 열이 표준과 다릅니다.`);
+    if (table.rows.length < 2 || table.rows.length > 8) errors.push(`${file}: 묶음 단어 '${group.title}'은 2~8개여야 합니다. 현재 ${table.rows.length}개`);
+    checkWordRows(file, `묶음 단어 '${group.title}'`, table.rows);
   }
   details.groups += groupBlocks.length;
   details.lessons++;

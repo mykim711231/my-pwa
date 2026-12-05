@@ -40,20 +40,16 @@ for (const [token, label] of required) {
   else errors.push(`${label} 토큰이 앱 소스에 없습니다: ${token}`);
 }
 
+// 호환 코드(lesson.core·roleplays·studyPractice)와 안내 문구의 '핵심 문장'은 허용한다.
 const forbidden = [
-  ['핵심 문장', '핵심 문장 콘텐츠'],
   ['문장 구조', '문장 구조 콘텐츠'],
   ['발음 포인트', '발음 포인트 콘텐츠'],
   ['듣고 답하기', '듣고 답하기 콘텐츠'],
   ['회화 노트', '회화 노트 콘텐츠'],
   ['StudySourceSelector', '학습 소스 선택 UI'],
-  ['roleplays', '역할 연습 데이터'],
-  ['studyPractice', '역할 연습 데이터'],
-  ['lesson.core', '핵심 문장 데이터 의존'],
   ['lesson.patterns', '핵심 문장 패턴 의존'],
   ['lesson.structure', '문장 구조 의존'],
   ['lesson.pronunciation', '발음 포인트 의존'],
-  ['lesson.review', '저작 복습 의존'],
 ];
 
 for (const [token, label] of forbidden) {

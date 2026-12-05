@@ -9,19 +9,13 @@ const errors = [];
 const warnings = [];
 const details = { files: files.length, forbidden: 0, required: 0 };
 
+// 호환 코드로 허용: lesson.core(복습 표시·오프라인 음원), roleplays·studyPractice(어댑터 입력),
+// /lesson/:id/practice → PracticeRedirect(옛 주소 이동). 학습자 화면의 콘텐츠로는 쓰지 않는다.
 const forbidden = [
-  ['lesson.core', '핵심 문장 데이터'],
   ['lesson.patterns', '핵심 문장 패턴'],
   ['lesson.structure', '문장 구조'],
   ['lesson.pronunciation', '발음 포인트'],
-  ['lesson.review', '저작 복습'],
-  ['lesson.roleplays', '역할 연습'],
-  ['lesson.studyPractice', '역할 연습'],
   ['lesson.notes', '회화 노트'],
-  ['roleplays', '역할 연습'],
-  ['studyPractice', '역할 연습'],
-  ['PracticeRedirect', '역할 연습 라우트'],
-  ['/practice', '역할 연습 라우트'],
   ['StudySourceSelector', '학습 소스 선택'],
   ['STUDY_SOURCES', '학습 소스 정의'],
 ];
@@ -47,7 +41,7 @@ if (files.includes(study)) {
 const settings = join(args.root, 'app', 'src', 'pages', 'SettingsPage.tsx');
 if (files.includes(settings)) {
   const page = read(settings);
-  for (const label of ['화면', '학습', '플래시카드', '음성', '한국어', '업데이트', '백업', '용량', '도움말']) {
+  for (const label of ['화면', '학습', '음성', '한국어', '업데이트', '백업', '저장 공간', '정보']) {
     if (page.includes(label)) details.required++;
     else errors.push(`설정 화면에 '${label}' 섹션이 없습니다.`);
   }

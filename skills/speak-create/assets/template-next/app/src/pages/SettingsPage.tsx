@@ -2,7 +2,7 @@ import { audioStore, audioStoreSupported } from '../lib/audioStore';
 import { LANG } from '../lang/config';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { speak, speakKorean, stopSpeak } from '../lib/tts';
+import { speak, speakDialogueB, speakKorean, stopSpeak } from '../lib/tts';
 import { useProgressStore } from '../stores/useProgressStore';
 import { useReviewStore } from '../stores/useReviewStore';
 import { useFlashcardStore } from '../stores/useFlashcardStore';
@@ -260,19 +260,19 @@ export default function SettingsPage() {
             <input type="range" min={0.3} max={1} step={0.05} value={s.ttsVolume} className="h-6 w-36 max-w-full accent-brand" aria-label="TTS 음량"
               onChange={(event) => s.setTtsVolume(event.currentTarget.valueAsNumber)} />
           </Row>
-          <Row label="음성 미리 듣기">
-            <button type="button" className={pill} onClick={() => { clearPreview(); speak(PREVIEW_SAMPLE[LANG.code] ?? PREVIEW_SAMPLE.en); }}>
-              <Icon name="speaker" size={16} /> 들어보기
-            </button>
-          </Row>
           <Row label="@@LANG_KO@@ 음성 선택" stack description={voices.length ? `기기 음성은 오프라인 사용 가능 여부가 음성팩에 따라 달라요.${isIOS() ? ' iPhone은 웹에서 언어당 음성 1개만 제공돼요. 더 자연스러운 음성은 녹음 음성을 사용하세요.' : ''}` : '@@LANG_KO@@ 음성이 보이지 않으면 스마트폰의 음성 설정에서 @@LANG_KO@@ 음성팩을 설치해 주세요.'}>
-            <select aria-label="@@LANG_KO@@ 음성 선택" value={s.voiceUri ?? ''} disabled={s.voiceMode !== 'device'}
-              onChange={(event) => { clearPreview(); s.setVoiceUri(event.target.value || null); }}
-              className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-40 sm:max-w-64">
-              <option value="">자동</option>
-              {savedEnMissing && <option value={s.voiceUri ?? ''}>선택한 음성(기기에서 감지 안 됨)</option>}
-              {voices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voiceLabel(voice)}</option>)}
-            </select>
+            <div className="flex w-full max-w-full flex-col items-stretch gap-2 sm:max-w-64">
+              <select aria-label="@@LANG_KO@@ 음성 선택" value={s.voiceUri ?? ''} disabled={s.voiceMode !== 'device'}
+                onChange={(event) => { clearPreview(); s.setVoiceUri(event.target.value || null); }}
+                className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-40">
+                <option value="">자동</option>
+                {savedEnMissing && <option value={s.voiceUri ?? ''}>선택한 음성(기기에서 감지 안 됨)</option>}
+                {voices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voiceLabel(voice)}</option>)}
+              </select>
+              <button type="button" className={pill} aria-label="@@LANG_KO@@ 음성 들어보기" onClick={() => { clearPreview(); speak(PREVIEW_SAMPLE[LANG.code] ?? PREVIEW_SAMPLE.en); }}>
+                <Icon name="speaker" size={16} /> 들어보기
+              </button>
+            </div>
           </Row>
           {s.voiceMode === 'recorded' ? (
             <Row label="대화 B 화자 음성" description="녹음 음성은 항상 B 대사를 준비된 B 음원으로 재생해요.">
@@ -284,13 +284,18 @@ export default function SettingsPage() {
             </Row>
           ) : (
             <Row label="대화 B 화자 음성" stack description="B 화자에게 A와 다른 @@LANG_KO@@ 기기 음성을 배정해요. 자동은 A와 다른 음성을 고르고, 없으면 A로 재생해요.">
+              <div className="flex w-full max-w-full flex-col items-stretch gap-2 sm:max-w-64">
               <select aria-label="대화 B 화자 음성 선택" value={s.voiceUriB ?? ''}
                 onChange={(event) => { clearPreview(); s.setVoiceUriB(event.target.value || null); }}
-                className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm sm:max-w-64">
+                className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
                 <option value="">자동(다른 음성)</option>
                 {savedBEnMissing && <option value={s.voiceUriB ?? ''}>선택한 음성(기기에서 감지 안 됨)</option>}
                 {voices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voiceLabel(voice)}</option>)}
               </select>
+              <button type="button" className={pill} aria-label="대화 B 화자 음성 들어보기" onClick={() => { clearPreview(); void speakDialogueB(PREVIEW_SAMPLE[LANG.code] ?? PREVIEW_SAMPLE.en); }}>
+                <Icon name="speaker" size={16} /> 들어보기
+              </button>
+              </div>
             </Row>
           ))}
         </Card>
@@ -313,18 +318,18 @@ export default function SettingsPage() {
               onChange={(event) => s.setKoreanRate(event.currentTarget.valueAsNumber)} />
           </Row>
           <Row label="한국어 음성 선택" stack description={koreanVoices.length ? `Google 한국어·온라인 음성도 선택할 수 있어요.${isIOS() ? ' iPhone은 웹에서 언어당 음성 1개만 제공돼요. 더 자연스러운 음성은 녹음 음성을 사용하세요.' : ''}` : '한국어 음성이 보이지 않으면 스마트폰의 음성 설정에서 한국어 음성팩을 설치해 주세요.'}>
-            <select aria-label="한국어 음성 선택" value={s.koreanVoiceUri ?? ''}
-              onChange={(event) => { clearPreview(); s.setKoreanVoiceUri(event.target.value || null); }}
-              className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm sm:max-w-64">
-              <option value="">자동</option>
-              {savedKoMissing && <option value={s.koreanVoiceUri ?? ''}>선택한 음성(기기에서 감지 안 됨)</option>}
-              {koreanVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voiceLabel(voice)}</option>)}
-            </select>
-          </Row>
-          <Row label="음성 미리 듣기">
-            <button type="button" className={pill} onClick={() => void previewKorean()}>
-              <Icon name="speaker" size={16} /> 한국어 미리 듣기
-            </button>
+            <div className="flex w-full max-w-full flex-col items-stretch gap-2 sm:max-w-64">
+              <select aria-label="한국어 음성 선택" value={s.koreanVoiceUri ?? ''}
+                onChange={(event) => { clearPreview(); s.setKoreanVoiceUri(event.target.value || null); }}
+                className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="">자동</option>
+                {savedKoMissing && <option value={s.koreanVoiceUri ?? ''}>선택한 음성(기기에서 감지 안 됨)</option>}
+                {koreanVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voiceLabel(voice)}</option>)}
+              </select>
+              <button type="button" className={pill} aria-label="한국어 음성 들어보기" onClick={() => void previewKorean()}>
+                <Icon name="speaker" size={16} /> 들어보기
+              </button>
+            </div>
           </Row>
         </Card>
         <div className="mt-2"><VoiceSetupCard voices={koreanVoices} locale="ko-KR" languageLabel="한국어" externalUrl={externalUrl} onRefresh={refreshVoices} /></div>

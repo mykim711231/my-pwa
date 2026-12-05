@@ -1,19 +1,48 @@
 ---
 name: speak-create
-description: "PWA Speak 생성, 새 Speak 시리즈 앱이나 언어별 회화 학습 PWA를 만드는 요청에 사용한다. 교재 Markdown을 먼저 작성하고 JapanSpeak 기준 화면, 듣기, 묶음 단어, 플래시카드, 백업, PWA 빌드를 생성·검증한다."
+description: "PWA Speak 생성, 새 Speak 시리즈 앱이나 언어별 회화 학습 PWA를 만드는 요청에 사용한다. Doc/course.json과 교재 Markdown을 준비하고 template-next로 앱을 생성한 뒤 콘텐츠·사전·패리티·공개 게이트로 검증한다."
 ---
 
 # Speak 시리즈 생성
 
-1. 프로젝트와 상위 폴더의 `AGENTS.md`를 읽는다. 같은 작업 폴더에 `SPEAK_SERIES.md`가 있으면 해당 규칙을 확인한다. JapanSpeak가 옆에 있으면 화면을 참조한다. [Speak 공통 기준](references/speak-series.md)과 [단어장 표준 v2](references/wordbook-standard.md)를 함께 읽는다.
-2. 앱 이름, 언어와 BCP 47 음성 로케일, 발음 표기, GitHub 계정, 권·과 편성을 정한다. 정확한 발음과 번역을 담은 일상 회화 1과, 업무 회화 1과를 준비한다. [프로필 작성법](references/profile.md)과 [독일어 예시](examples/german/profile.json)를 참고한다.
-3. 스킬에 포함된 스크립트를 절대 경로로 호출한다. `--plan`으로 예상 파일과 수록 범위를 확인한 뒤, `--plan`을 빼고 새 폴더에 생성한다. [기본 PWA](../pwa-create/references/pwa-standard.md)에 교재와 학습 기능을 추가한다.
-4. 빌드나 게시까지 요청되면 생성된 `app`에서 `npm ci`, `npm run verify:content`, `npm run verify:wordbook`, `npm run build`, `npm run verify:pwa`를 실행한다. 초급·업무 과와 학습 기록을 확인한다. [학습 재생 기준](references/speak-series.md#학습-재생)에 따라 백그라운드 전환 뒤 현재 음성, 다음 문장, 타이머가 모두 멈추는지 확인한다. [시작 성능과 업데이트](references/speak-series.md#시작-성능과-업데이트)에 따라 콜드·웜 스타트, 오프라인, 이전 버전 업데이트 후 흰 화면이 없는지 확인하고 실제 검증 범위를 보고한다.
-5. 단어장은 [단어장 표준 v2](references/wordbook-standard.md)를 따른다. 현재 템플릿은 V2 데이터·UI 일부를 반영했지만 필수 음성 파이프라인과 공개 게이트가 아직 없다. 그 전에는 생성 앱이 표준을 만족한다고 보고하지 않는다. 추가 변경 시 `content.mjs`, `data.ts`, `App.tsx`, `lesson-template.md`, 검증 스크립트를 함께 수정한다.
-6. GitHub 저장소 생성, 푸시, Pages 게시가 요청되면 대상 경로의 계정 지침을 따른다.
+기준은 현재 11개 Speak 앱(Arabic·Chinese·English·French·German·Indonesian·Japanese·Russian·Spanish·Thai·Vietnamese)이다. 모두 `assets/template-next`와 `scripts/create-speak-next.mjs`로 만들었고, `Doc/course.json`으로 다시 생성하면 `app/`이 실제 앱과 같다(드리프트 0). 앱과 이 스킬이 어긋나면 앱의 현재 동작에 맞춰 스킬을 고친다.
+
+구 `scripts/create-speak.mjs`와 `assets/template`(프로필 JSON·`--plan` 방식)은 **폐기 대상**이다. 새 앱에 쓰지 않는다.
+
+## 절차
+
+1. 프로젝트와 상위 폴더의 `AGENTS.md`를 읽는다. [Speak 공통 기준](references/speak-series.md)과 [단어장 표준 v2](references/wordbook-standard.md)를 함께 읽는다.
+2. 새 폴더 `<Speak 폴더>/Doc/course.json`을 만든다(앱 이름 `Speak<Lang>`, `locale`, 브랜드 색 `color`, `volumes[].topics`, 필요하면 `ttsVoice`). 언어 표시 값은 `scripts/lang-presets.json`에서 로캘의 언어 코드로 찾는다. 없는 언어는 먼저 이 파일에 추가한다. 언어별 발음·루비·글꼴이 필요하면 `assets/template-next/lang-plugins/<code>/`를 둔다(현재 de·ja·vi만 있고 나머지는 코어 기본값).
+3. 교재 `Doc/Markdown/volN/volN-NN.md`와 사전 `Doc/Dictionary/dict-*.md`를 작성한다. 형식은 `speak-quality`의 Markdown 계약(상황·기본 대화·응용 대화·주요 단어·묶음 단어)을 따른다. [레슨 템플릿](references/lesson-template.md) 참고.
+4. 아이콘·QR은 Python Pillow·qrcode가 필요하다(`scripts/make-icons.py`). 없으면 생성이 중단되므로 먼저 설치한다.
+5. 앱을 만든다.
 
 ```text
-node <skills>/speak-create/scripts/create-speak.mjs --profile <절대경로>/profile.json --out <절대경로>/SpeakGerman --plan
+node <skills>/speak-create/scripts/create-speak-next.mjs <절대경로>/SpeakGerman [--force]
 ```
 
-셸 실행 권한이 없는 채팅에서는 프로필과 원고 초안을 제공한다. 로컬 파일 생성과 검증 상태는 도구 실행 결과를 기준으로 보고한다.
+6. 생성된 `app`에서 아래 순서로 검증한다. 하나라도 실패하면 공개하지 않는다.
+
+```text
+npm ci
+npm run build:content
+npm run verify:content
+npm run verify:dict
+npm run verify:parity -- --generated --built
+npm run build
+npm run verify:release
+```
+
+`verify:release`는 전문가 검증 기록(`Doc/review.json`), `ttsVoice`, 콘텐츠·사전·패리티, 음원 6개 게이트를 본다. 음성은 전문가 검증 뒤 가장 마지막에 `npm run build:tts`로 만든다. 검증 전 음성 생성·배포 금지.
+
+7. 콘텐츠 품질은 `speak-quality`(Markdown·사전·TTS·화면 검사 스크립트)로 확인한다. 이 스킬의 `verify:*`는 데이터·파일·화면 구조를, `speak-quality`는 교재 언어 품질을 맡는다.
+8. 기기 동작은 자동 검증이 없다. 백그라운드 전환 후 음성·타이머 정지, 콜드·웜 스타트, 오프라인, 업데이트 후 흰 화면 없음을 [기준](references/speak-series.md#학습-재생)에 따라 직접 확인하고 확인한 범위만 보고한다.
+9. GitHub 저장소 생성·푸시·Pages 게시가 요청되면 대상 경로의 계정 지침(`mykim711231`)을 따른다.
+
+## 화면 기준(요약)
+
+- 라우트·설정 섹션·필수 파일·스크립트의 기준 원본은 `assets/template-next/app/scripts/parity.json`이다. 설정 섹션은 9개(화면·학습·음성 재생 방식·녹음 음원·오프라인 저장·권별 녹음 음원·음성(TTS)·한국어 뜻 읽기·앱 관리·정보)다.
+- 음성 선택 셀(원문 A·대화 B·한국어)마다 같은 셀 안에 `들어보기` 버튼을 둔다.
+- 화면을 바꾸면 템플릿을 고치고 `parity.json`·`speak-quality/references/screen-parity.md`를 함께 갱신한 뒤, 11앱에 다시 생성·동기화한다. 앱을 직접 고치지 않는다.
+
+셸 실행 권한이 없는 채팅에서는 `course.json`과 원고 초안을 제공한다. 로컬 파일 생성과 검증 상태는 도구 실행 결과를 기준으로 보고한다.

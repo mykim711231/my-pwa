@@ -1,13 +1,15 @@
-# template-next (선택 A 단계 1 산출물, 스테이징)
+# template-next — Speak 앱 표준 템플릿
 
-EngSpeak `app/src`에서 언어 비종속 코어를 추출한 것. 아직 `create-speak.mjs`가 쓰지 않는다(현행 `assets/template`은 그대로).
+`scripts/create-speak-next.mjs`가 이 템플릿으로 앱을 만든다. 현재 11개 Speak 앱이 모두 이 템플릿에서 나왔고, 앱이 기준이다. 구 `assets/template`·`create-speak.mjs`는 폐기 대상이다. 아래 "단계" 항목은 이력이며, 현황은 `speak-create/SKILL.md`를 따른다.
+
+EngSpeak `app/src`에서 추출한 언어 비종속 코어다.
 
 - 언어·앱 값은 `src/lang/config.ts`와 `@@TOKEN@@` 자리표시자에만 있다. 생성기가 course.json으로 채운다.
   토큰: APP_NAME, APP_ID, LANG_KO, LANG_CODE, LANG_EN, LOCALE, VOLUMES, LESSONS, LESSONS_PER_VOLUME, LEVEL_NAMES_JSON, BRAND_COLOR, FONT_TARGET
 - 데이터 필드 `en` → `tl`(학습 언어 문장), `titleEn` → `titleTarget`, CSS `font-en` → `font-target`.
 - 검증: `tsc --noEmit` 통과(EngSpeak node_modules 정션 사용, 커밋 대상 아님). 코어 언어명 하드코딩 0건(주석 1곳 제외).
-- 미해결(단계 2): 데이터 모델이 EngSpeak(12권, 학습 목표/핵심 문장 구조)라서 Speak Doc 형식(8권×20, 상황/기본 대화/응용 대화/주요 단어/묶음 단어)과 맞지 않는다. 어댑터 또는 build-content 재작성이 필요하다.
-- 미해결: voiceList PREFERRED 음성 이름은 영어·일본어·중국어 중심, 언어 플러그인(ruby/RTL/폰트) 없음, scripts/·public/ 미이식.
+- (해결됨, 이력) 단계 2: 데이터 모델이 EngSpeak(12권, 학습 목표/핵심 문장 구조)라서 Speak Doc 형식(8권×20, 상황/기본 대화/응용 대화/주요 단어/묶음 단어)과 맞지 않는다. 어댑터 또는 build-content 재작성이 필요하다.
+- (일부 해결, 이력) voiceList PREFERRED 음성 이름은 영어·일본어·중국어 중심, 언어 플러그인(ruby/RTL/폰트) 없음, scripts/·public/ 미이식.
 
 ## 단계 2 (어댑터 계층)
 - `app/scripts/adapter.mjs`: Speak Doc 파싱 결과(`content.mjs` parseLesson) → 코어 `Lesson` 형태. Doc 형식 변경은 이 파일만 고친다.
