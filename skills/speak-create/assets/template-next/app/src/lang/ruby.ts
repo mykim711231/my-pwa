@@ -54,8 +54,8 @@ function alignKana(text: string, reading: string): RubySpan[] | null {
   const rd = kanaToHira(reading.replace(/\s+/g, ''));
   const raw = reading.replace(/\s+/g, '');
   const parts: string[] = [];
-  const kanji: { start: number; end: number }[] = [];
-  let wild = false;
+  // 읽기를 얹을 덩어리: 한자 덩어리와 알파벳·숫자 덩어리(S → エス).
+  const targets: { start: number; end: number }[] = [];
   let i = 0;
   while (i < text.length) {
     const ch = text[i];
@@ -63,13 +63,14 @@ function alignKana(text: string, reading: string): RubySpan[] | null {
       let j = i + 1;
       while (j < text.length && (HAN.test(text[j]) || text[j] === '々')) j++;
       parts.push('(.+?)');
-      kanji.push({ start: i, end: j });
+      targets.push({ start: i, end: j });
       i = j;
     } else if (/[A-Za-z0-9０-９Ａ-Ｚａ-ｚ]/.test(ch)) {
       let j = i + 1;
       while (j < text.length && /[A-Za-z0-9０-９Ａ-Ｚａ-ｚ]/.test(text[j])) j++;
-      parts.push('.+?');
-      wild = true;
+      // 알파벳 읽기는 가나뿐이라 구두점(、)을 넘지 않게 해 덩어리 경계를 정확히 맞춘다.
+      parts.push('([ぁ-ゖー]+?)');
+      targets.push({ start: i, end: j });
       i = j;
     } else if (/[\s/]/.test(ch)) {
       i++;
@@ -84,8 +85,8 @@ function alignKana(text: string, reading: string): RubySpan[] | null {
       i++;
     }
   }
-  // 한자가 없으면 얹을 글자가 없다. 가나만이면 발음 줄도 필요 없지만, 알파벳·숫자가 있으면 읽기를 줄로 보인다.
-  if (!kanji.length) return wild ? null : [];
+  // 한자도 알파벳·숫자도 없으면(가나만) 얹을 글자가 없어 발음 줄도 필요 없다.
+  if (!targets.length) return [];
   // 가타카나→히라가나 변환은 길이를 바꾸지 않으므로 위치를 원문 읽기에 그대로 쓴다.
   // 모든 조각을 캡처 그룹으로 감싸 길이를 누적하면 한자 덩어리의 읽기 위치를 알 수 있다.
   const match = new RegExp(`^${parts.map((p) => `(${p.replace(/^\((.*)\)$/, '$1')})`).join('')}$`, 'u').exec(rd);
@@ -95,7 +96,7 @@ function alignKana(text: string, reading: string): RubySpan[] | null {
   let k = 0;
   parts.forEach((p, n) => {
     const len = match[n + 1].length;
-    if (p === '(.+?)') spans.push({ ...kanji[k++], rt: raw.slice(at, at + len) });
+    if (p.startsWith('(')) spans.push({ ...targets[k++], rt: raw.slice(at, at + len) });
     at += len;
   });
   return spans;
