@@ -63,6 +63,8 @@ const tokens = {
   DIALOGUE_READING: String(preset.dialogueReading !== false),
   WORD_BREAK: preset.wordBreak,
   RTL: String(Boolean(preset.rtl)),
+  // 녹음 음성 A·B가 같은 목소리인지(ttsVoiceB가 없으면 A와 같다). 설정 화면 문구에 쓴다.
+  RECORDED_SINGLE_VOICE: String((course.ttsVoiceB ?? course.ttsVoice) === course.ttsVoice),
 };
 
 const skip = new Set(['node_modules', 'dist']);

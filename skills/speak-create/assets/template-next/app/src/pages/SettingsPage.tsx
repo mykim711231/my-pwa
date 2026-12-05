@@ -200,8 +200,8 @@ export default function SettingsPage() {
           <div className="mt-3 space-y-3">
             <Card className="divide-y divide-slate-200">
               {s.voiceMode === 'recorded' ? (
-                <Row label="두 사람 목소리 구분" description="녹음 음성은 대화의 A와 B를 서로 다른 목소리로 들려줘요.">
-                  <span className="text-sm text-slate-500">항상 구분</span>
+                <Row label="두 사람 목소리 구분" description={LANG.recordedSingleVoice ? '녹음 음성은 대화의 A와 B를 같은 목소리로 들려줘요.' : '녹음 음성은 대화의 A와 B를 서로 다른 목소리로 들려줘요.'}>
+                  <span className="text-sm text-slate-500">{LANG.recordedSingleVoice ? '한 목소리' : '항상 구분'}</span>
                 </Row>
               ) : voices.length > 1 ? (
                 <>

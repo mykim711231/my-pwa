@@ -24,6 +24,8 @@ export const LANG = {
   rubyMode: '@@RUBY_MODE@@' as 'none' | 'pinyin' | 'kana',
   /** 학습 언어가 오른쪽→왼쪽이면 true(아랍어). 목표어 글자(lang 속성 요소)만 방향을 바꾸고 한국어 UI는 그대로다. */
   rtl: ('@@RTL@@' as string) === 'true',
+  /** 녹음 음성의 대화 A·B가 같은 목소리면 true(Doc/course.json의 ttsVoice와 ttsVoiceB가 같을 때). 설정 화면 문구에 쓴다. */
+  recordedSingleVoice: ('@@RECORDED_SINGLE_VOICE@@' as string) === 'true',
   appName: '@@APP_NAME@@',
   appId: '@@APP_ID@@',
   volumes: Number('@@VOLUMES@@'),
