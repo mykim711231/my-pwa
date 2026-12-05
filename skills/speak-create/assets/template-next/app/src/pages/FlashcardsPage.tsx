@@ -16,7 +16,7 @@ import { useSettingsStore } from '../stores/useSettingsStore';
 import type { Lesson, VocabularyGroup } from '../types/lesson';
 
 type LegacyKind = 'word' | 'example' | 'phrase' | 'dialog';
-type Card = { id: string; sources: Set<LessonTab>; term: string; reading: string; meaning: string; lesson: string; theme: string; speaker?: string };
+type Card = { id: string; kind: LegacyKind; sources: Set<LessonTab>; term: string; reading: string; meaning: string; lesson: string; theme: string; speaker?: string };
 const sourceOptions = LESSON_TABS.map(([value, label]) => ({ value, label }));
 const LESSON_LABELS = Object.fromEntries(LESSON_TABS) as Record<LessonTab, string>;
 const buttonClass = (selected: boolean) =>
@@ -34,7 +34,7 @@ function buildCards(lessons: Lesson[], groups: Record<string, VocabularyGroup[]>
         existing.sources.add(source);
         return;
       }
-      const card = { id, sources: new Set([source]), term, reading, meaning, lesson: lesson.titleKo, theme, speaker };
+      const card = { id, kind, sources: new Set([source]), term, reading, meaning, lesson: lesson.titleKo, theme, speaker };
       seen.set(id, card);
       result.push(card);
     };
@@ -45,7 +45,7 @@ function buildCards(lessons: Lesson[], groups: Record<string, VocabularyGroup[]>
           add(source, 'phrase', item.term, '', item.meaning, LESSON_LABELS[source]);
         } else {
           add(source, 'word', item.term, item.ipa, item.meaning, LESSON_LABELS[source]);
-          if (item.example) add(source, 'example', item.example, '', item.translation, item.term);
+          if (item.example) add(source, 'example', item.example, item.exampleReading ?? '', item.translation, item.term);
         }
       }
     };
@@ -57,7 +57,7 @@ function buildCards(lessons: Lesson[], groups: Record<string, VocabularyGroup[]>
         add(placements.get(kind + '-' + index)?.tab ?? 'basic', 'phrase', item.text, '', item.ko, '표현'));
     }
     for (const dialogue of lesson.dialogs) {
-      for (const item of dialogue.turns) add(dialogue.kind, 'dialog', item.tl, '', item.ko, LESSON_LABELS[dialogue.kind], item.speaker);
+      for (const item of dialogue.turns) add(dialogue.kind, 'dialog', item.tl, item.reading ?? '', item.ko, LESSON_LABELS[dialogue.kind], item.speaker);
     }
   }
   return result;
@@ -142,7 +142,7 @@ export default function FlashcardsPage() {
           <Icon name="speaker" size={18} />
         </button>
       </div>
-      {showIpa && hasReading(current.reading, current.term) && <p className="mt-1 text-lg text-slate-600">{formatReading(current.reading, 'word')}</p>}
+      {showIpa && hasReading(current.reading, current.term) && <p className="mt-1 text-lg text-slate-600">{formatReading(current.reading, current.kind === 'word' ? 'word' : 'sentence')}</p>}
     </div>
   );
 
