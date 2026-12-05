@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,9 +47,15 @@ test('plan is read-only, creation builds the planned course and never overwrites
     assert.equal(again.status, 1);
     assert.match(again.stderr, /이미 존재하는 경로/);
     assert.equal(command(join(out, 'app/scripts/build-content.mjs'), []).status, 0);
-    const data = JSON.parse(readFileSync(join(out, 'app/public/data/course.json'), 'utf8'));
-    assert.equal(Object.keys(data.lessons).length, 2);
-    assert.equal(data.lessons['vol4-01'].level, 4);
+    const dataDir = join(out, 'app/public/data');
+    const data = JSON.parse(readFileSync(join(dataDir, 'course.json'), 'utf8'));
+    // 과 본문은 course.json이 아니라 권별 lessons-vol*.json에 {과ID: 과} 형태로 나뉘어 저장된다.
+    const lessons = Object.assign({}, ...readdirSync(dataDir)
+      .filter((name) => /^lessons-vol\d+\.json$/.test(name))
+      .map((name) => JSON.parse(readFileSync(join(dataDir, name), 'utf8'))));
+    assert.equal(data.available.length, 2);
+    assert.deepEqual(Object.keys(lessons).sort(), [...data.available].sort());
+    assert.equal(lessons['vol4-01'].level, 4);
     writeFileSync(join(out, 'Doc/curriculum.md'), 'changed');
     assert.equal(command(join(out, 'app/scripts/build-content.mjs'), ['--verify']).status, 1);
     assert.equal(command(join(out, 'app/scripts/build-content.mjs'), ['--sync']).status, 0);
