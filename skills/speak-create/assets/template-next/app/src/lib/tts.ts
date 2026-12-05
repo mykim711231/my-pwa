@@ -42,8 +42,6 @@ export async function enBMp3Url(text: string): Promise<string | null> {
 
 export const ttsSupported = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 let token = 0;
-// 지연 재생(재시도) 중에 멈춤이 눌리면 예약된 발화를 버리기 위한 세대 번호.
-let deviceEpoch = 0;
 let audio: HTMLAudioElement | null = null;
 let settle: (() => void) | null = null;
 
@@ -65,6 +63,8 @@ function unlockAudio() {
 }
 if (typeof document !== 'undefined') {
   const onGesture = () => {
+    // 기기 음성은 <audio> 세션과 섞이면 iOS에서 시작이 늦어지므로 녹음 음성일 때만 잠금을 푼다.
+    if (useSettingsStore.getState().voiceMode === 'device') return;
     unlockAudio();
     document.removeEventListener('pointerdown', onGesture, true);
     document.removeEventListener('keydown', onGesture, true);
@@ -75,7 +75,6 @@ if (typeof document !== 'undefined') {
 
 export function stopSpeak() {
   token++;
-  deviceEpoch++;
   if (audio) { audio.pause(); audio = null; }
   if (ttsSupported()) window.speechSynthesis.cancel();
   const s = settle; settle = null; s?.();
@@ -88,68 +87,28 @@ export function deviceVoices(locale: VoiceLocale): SpeechSynthesisVoice[] {
   return cleanVoices(window.speechSynthesis.getVoices(), locale);
 }
 
-// iOS는 직전 발화를 취소한 직후 시작한 발화나 다른 언어 음성으로 바뀐 첫 발화를 소리 없이 버리는 일이 있다.
-// 시작 신호가 없거나 소리 없이 끝나면 잠깐 쉬고 한 번 더 재생한다.
-const RETRY_GAP = 250;
-const SILENT_END_MS = 120;
-// 소리 없이 버려진 첫 시도를 빨리 알아채도록 첫 시도의 시작 신호 대기를 짧게 둔다.
-const WATCHDOG_FIRST_MS = 1500;
-
 function speakOnDevice(text: string, locale: VoiceLocale, rate: number, voiceUri: string | null, done: (played: boolean) => void) {
   if (!ttsSupported()) return done(false);
-  const synth = window.speechSynthesis;
-  const epoch = deviceEpoch;
+  const voice = pickVoice(window.speechSynthesis.getVoices(), locale, voiceUri) ?? undefined;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = voice?.lang.replace('_', '-') ?? locale;
+  u.rate = rate;
+  u.volume = useSettingsStore.getState().ttsVolume;
+  if (voice) u.voice = voice;
   let finished = false;
+  let started = false;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
   const finish = (played: boolean) => {
     if (finished) return;
     finished = true;
+    if (watchdog !== undefined) clearTimeout(watchdog);
     done(played);
   };
-  const attempt = (retry: boolean) => {
-    if (finished || epoch !== deviceEpoch) return;
-    const voice = pickVoice(synth.getVoices(), locale, voiceUri) ?? undefined;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = voice?.lang.replace('_', '-') ?? locale;
-    u.rate = rate;
-    u.volume = useSettingsStore.getState().ttsVolume;
-    if (voice) u.voice = voice;
-    const begin = Date.now();
-    let started = false;
-    let settled = false;
-    let watchdog: ReturnType<typeof setTimeout> | undefined;
-    const again = () => {
-      if (settled) return;
-      settled = true;
-      if (watchdog !== undefined) clearTimeout(watchdog);
-      if (retry) return finish(false);
-      synth.cancel();
-      setTimeout(() => attempt(true), RETRY_GAP);
-    };
-    const end = (played: boolean) => {
-      if (settled) return;
-      settled = true;
-      if (watchdog !== undefined) clearTimeout(watchdog);
-      finish(played);
-    };
-    u.onstart = () => { started = true; if (watchdog !== undefined) clearTimeout(watchdog); };
-    u.onend = () => {
-      if (!started && Date.now() - begin < SILENT_END_MS && text.length > 3) return again();
-      end(true);
-    };
-    u.onerror = (event) => {
-      if (event.error === 'canceled' || event.error === 'interrupted') return end(false);
-      again();
-    };
-    watchdog = setTimeout(() => { if (!started) again(); }, retry ? 4000 : WATCHDOG_FIRST_MS);
-    try { synth.speak(u); } catch { end(false); }
-  };
-  // 재생 중이던 발화가 남아 있으면 취소한 뒤 잠깐 쉬고 시작한다.
-  if (synth.speaking || synth.pending) {
-    synth.cancel();
-    setTimeout(() => attempt(false), RETRY_GAP / 2);
-  } else {
-    attempt(false);
-  }
+  u.onstart = () => { started = true; if (watchdog !== undefined) clearTimeout(watchdog); };
+  u.onend = () => finish(true);
+  u.onerror = () => finish(false);
+  watchdog = setTimeout(() => { if (!started) finish(false); }, 4000);
+  try { window.speechSynthesis.speak(u); } catch { finish(false); }
 }
 
 export function speakKorean(translation: string): Promise<boolean> {
