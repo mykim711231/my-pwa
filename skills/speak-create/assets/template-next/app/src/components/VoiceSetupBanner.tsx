@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { pickVoice, watchVoices } from '../lib/voiceList';
+import { useSettingsStore } from '../stores/useSettingsStore';
 
 type Variant = 'slate' | 'token';
 
@@ -29,7 +30,7 @@ const theme = {
 } as const;
 
 /**
- * 홈 화면 상단의 가벼운 음성 안내. 고음질 음성이 없을 때만 보인다.
+ * 홈 화면 상단의 가벼운 음성 안내. 기기 음성 모드에서 고음질 음성이 없을 때만 보인다.
  * 상세한 설정 경로와 딥링크는 설정 화면의 VoiceSetupCard가 담당한다.
  */
 export default function VoiceSetupBanner({
@@ -42,6 +43,7 @@ export default function VoiceSetupBanner({
   const t = theme[variant];
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [hidden, setHidden] = useState(false);
+  const recorded = useSettingsStore((state) => state.voiceMode === 'recorded');
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -51,7 +53,8 @@ export default function VoiceSetupBanner({
 
   const best = pickVoice(voices, locale);
   const ready = !!best;
-  if (hidden || ready) return null;
+  // 녹음 음성 모드는 기기 음성을 쓰지 않으므로 안내하지 않는다.
+  if (hidden || ready || recorded) return null;
   if (onlyWhenBasic && voices.length === 0) return null;
 
   return (
