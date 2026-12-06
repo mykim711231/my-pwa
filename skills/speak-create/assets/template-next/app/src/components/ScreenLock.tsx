@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 
-const HOLD_MS = 1000;
+const HOLD_MS = 3000;
 
 type WakeLockSentinelLike = { release: () => Promise<void> };
 
@@ -88,9 +88,9 @@ export default function ScreenLock({ title, onUnlock }: { title: string; onUnloc
         {title && <p className="text-sm">{title}</p>}
       </div>
       <p className={`text-sm transition-colors ${flash ? 'font-semibold text-amber-300' : ''}`} role="status">
-        실수로 화면이 이동하지 않도록 잠가 두었어요.<br />아래 버튼을 1초 길게 누르면 풀려요.
+        실수로 화면이 이동하지 않도록 잠가 두었어요.<br />아래 버튼을 3초 길게 누르면 풀려요.
       </p>
-      <button type="button" aria-label="화면 잠금 해제 (1초 길게 누르기, 또는 연속 3번 누르기)"
+      <button type="button" aria-label="화면 잠금 해제 (3초 길게 누르기, 또는 연속 3번 누르기)"
         className="relative h-14 w-56 touch-none overflow-hidden rounded-full border border-slate-600 text-sm font-semibold text-slate-200"
         onPointerDown={(event) => { event.stopPropagation(); startHold(); }}
         onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold}

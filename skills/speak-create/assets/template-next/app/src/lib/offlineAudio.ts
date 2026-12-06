@@ -97,12 +97,21 @@ export function downloadAudioVolume(volume: AudioSelection, signal: AbortSignal)
   }, signal);
 }
 
-export function deleteStoredAudioVolume(volume: AudioSelection, signal?: AbortSignal) {
+export function deleteStoredAudioVolume(
+  volume: AudioSelection,
+  signal?: AbortSignal,
+  onProgress?: (done: number, total: number) => void,
+) {
   return withAudioLock(async () => {
+    // 저장된 파일만 지워야 진행률이 실제 남은 양과 맞는다.
+    const keys = new Set(await audioStore.keys());
+    const saved = volume.files.filter((file) => keys.has(audioKey(savedUrl(file, volume.vol))));
     const batchSize = 100;
-    for (let i = 0; i < volume.files.length && !signal?.aborted; i += batchSize) {
-      const files = volume.files.slice(i, i + batchSize);
+    onProgress?.(0, saved.length);
+    for (let i = 0; i < saved.length && !signal?.aborted; i += batchSize) {
+      const files = saved.slice(i, i + batchSize);
       await Promise.all(files.map((file) => audioStore.delete(savedUrl(file, volume.vol))));
+      onProgress?.(Math.min(i + batchSize, saved.length), saved.length);
     }
   }, signal);
 }

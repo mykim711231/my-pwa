@@ -342,7 +342,7 @@ export default function SettingsPage() {
         </Card>
         {!offlineUnsupported && (
           <details className={advanced}>
-            <summary className="cursor-pointer font-semibold">권별로 저장·지우기</summary>
+            <summary className="cursor-pointer font-semibold">음원 전체 받기·지우기</summary>
             <div className="mt-3"><OfflineAudioSettings /></div>
           </details>
         )}
@@ -368,7 +368,7 @@ export default function SettingsPage() {
               </ul>
             </>
           ) : <p className="text-sm text-slate-500">이 브라우저는 저장 공간 정보를 알려 주지 않아요.</p>}
-          <p className="text-xs text-slate-500">녹음 음원은 위 '인터넷 없이 듣기 → 권별로 저장·지우기'에서 지울 수 있어요.</p>
+          <p className="text-xs text-slate-500">녹음 음원은 위 '인터넷 없이 듣기 → 음원 전체 받기·지우기'에서 지울 수 있어요.</p>
         </Card>
       </section>
 
