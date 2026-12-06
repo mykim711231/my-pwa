@@ -200,7 +200,7 @@ export default function OfflineAudioSettings() {
             })()}
           </div>
           {totalSaved > 0 && voiceMode === 'device' && (
-            <button type="button" className="text-sm font-semibold text-brand underline" onClick={() => setVoiceMode('recorded')}>녹음 음성으로 듣기</button>
+            <button type="button" className="text-sm font-semibold text-brand underline" onClick={() => { if (!autoDownload) setAutoDownload(true); setVoiceMode('recorded'); }}>녹음 음성으로 듣기</button>
           )}
           {notice && <p role="status" className="text-sm text-slate-600">{notice}</p>}
           <p className="text-xs text-slate-600">저장한 MP3는 녹음 음성 모드에서 들을 수 있어요. {voiceMode === 'recorded' && autoDownload ? '설정을 나가도 자동 저장이 이어서 받아요.' : '설정을 나가면 직접 받던 다운로드는 멈추고, 받은 파일은 남아요.'}</p>
