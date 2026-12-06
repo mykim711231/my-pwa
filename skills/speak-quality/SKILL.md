@@ -44,6 +44,7 @@ description: "Speak 시리즈의 교재와 사전을 생성하고 전수 검수�
 - `references/all-word-dictionary.md`
 - `references/tts-ab.md`
 - `references/adversarial-review.md`
+- `references/exhaustive-cross-review.md`
 - 실제 앱의 `Doc/Markdown`, `Doc/Dictionary`, `app/src/pages`, `app/scripts`
 
 ## 절대 규칙
@@ -111,6 +112,7 @@ Gate 2의 원고를 바탕으로 [전체 단어장 생성 기준](references/all
 ### Gate 4. 전수 검사·수정
 
 - 한국에서 가르치는 현지어 원어민 강사, 언어학자, 한국어↔현지어 전문 통역가의 관점으로 [검수 기준](references/adversarial-review.md)을 적용한다.
+- 앱 하나씩 [전수·독립 교차 검수 절차](references/exhaustive-cross-review.md)에 따라 파일·항목 분모와 완료 장부를 먼저 고정한다. 샘플 검토나 작성 AI의 체크리스트를 독립 검수 증거로 대체하지 않는다.
 - 모든 대상 과의 발화·발음·번역·단어 카드와 연결된 사전의 읽기·뜻·출처를 대조한다. 원고 구조·편성·사전 파일 목록은 자동 검사하고, 최신 실용회화·문법·뉘앙스·한국어 의미는 문맥과 실제 용례를 읽어 판정한다.
 - 확인된 오류를 원본에 직접 반영하고, 변경한 문장의 발음·번역·관련 단어장과 같은 오류가 반복되는 위치까지 재검증한다.
 - 대상 목록에 미검사 항목이 있거나 blocker·major 및 중요한 미확인 항목이 남으면 Gate 4를 완료 처리하지 않는다. 실제 검수자 참여 범위와 역할 기반 검토 범위를 각각 기록한다.
