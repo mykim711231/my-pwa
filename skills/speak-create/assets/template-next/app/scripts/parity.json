@@ -92,7 +92,9 @@
     "verify:release"
   ],
   "coreAllow": [
-    "src/lib/voiceList.ts"
+    "src/lib/voiceList.ts",
+    "src/lib/series.ts",
+    "src/pages/SettingsPage.tsx"
   ],
   "coreForbidden": [
     "EngSpeak|JapanSpeak|ChinSpeak|ChinTalk|ChinWord|SpeakJapanese",

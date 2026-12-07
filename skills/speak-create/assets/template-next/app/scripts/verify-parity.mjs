@@ -57,6 +57,26 @@ for (const name of manifest.scripts) {
 // 5. 핵심 코드에 언어·앱 값이 직접 박히지 않았는지
 const CORE_DIRS = ['src/pages', 'src/components', 'src/lib', 'src/stores', 'src/hooks'];
 const leaks = manifest.coreForbidden.map((word) => new RegExp(word));
+// 현재 앱 자신의 이름·ID·문자 체계는 누출이 아니다(시리즈 공통 템플릿의 자기 참조 허용).
+const cfgText = read(root, 'src/lang/config.ts');
+const ownName = (cfgText.match(/appName:\s*'([^']+)'/) ?? [])[1] ?? '';
+const ownId = (cfgText.match(/appId:\s*'([^']+)'/) ?? [])[1] ?? '';
+const ownCode = (cfgText.match(/code:\s*'([a-z-]+)'/) ?? [])[1] ?? '';
+const ownCjkScript = ownCode === 'zh' || ownCode === 'ja';
+const isCjkChar = (s) => /[぀-ヿ一-鿿]/.test(s);
+const lineHasLeak = (line) => {
+  for (const re of leaks) {
+    const global = new RegExp(re.source, 'g');
+    for (const match of line.matchAll(global)) {
+      const token = match[0];
+      if (ownName && token === ownName) continue;
+      if (ownId && token === ownId) continue;
+      if (ownCjkScript && isCjkChar(token)) continue;
+      return true;
+    }
+  }
+  return false;
+};
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
   const full = join(dir, name);
   return statSync(full).isDirectory() ? walk(full) : /\.(tsx?|css)$/.test(name) ? [full] : [];
@@ -68,7 +88,7 @@ for (const dir of flag('--generated') ? [] : CORE_DIRS) { // 생성본에는 앱
     const text = readFileSync(file, 'utf8').split('\n');
     text.forEach((line, i) => {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
-      if (leaks.some((re) => re.test(line))) fail('core', `${relative(root, file)}:${i + 1} 언어·앱 값 직접 사용: ${line.trim().slice(0, 70)}`);
+      if (lineHasLeak(line)) fail('core', `${relative(root, file)}:${i + 1} 언어·앱 값 직접 사용: ${line.trim().slice(0, 70)}`);
     });
   }
 }
