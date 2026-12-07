@@ -170,6 +170,12 @@ export default function SettingsPage() {
             <input type="range" {...PLAYBACK_RATE_RANGE} value={s.rate} className="h-6 w-36 max-w-full accent-brand" aria-label={`${lang} 속도`}
               onChange={(event) => s.setRate(event.currentTarget.valueAsNumber)} />
           </Row>
+          <Row label="편하게 듣기: 문장 끊어 읽기" description="긴 문장을 의미 단위로 나눠 재생해 따라 하기 쉽게 해요.">
+            <Toggle label="편하게 듣기 문장 끊어 읽기" on={s.passiveChunk} onClick={() => s.setPassiveChunk(!s.passiveChunk)} />
+          </Row>
+          <Row label="편하게 듣기: 레벨별 속도" description="레벨이 오를수록 고른 속도에 배율을 곱해 조금 느리게 들려줘요(3레벨 0.85×, 4레벨 0.8×).">
+            <Toggle label="편하게 듣기 레벨별 속도 자동" on={s.autoLevelRate} onClick={() => s.setAutoLevelRate(!s.autoLevelRate)} />
+          </Row>
           <Row label={`음량: ${Math.round(s.ttsVolume * 100)}%`} description="녹음 음성과 기기 음성에 함께 적용돼요.">
             <input type="range" min={0.3} max={1} step={0.05} value={s.ttsVolume} className="h-6 w-36 max-w-full accent-brand" aria-label="음량"
               onChange={(event) => s.setTtsVolume(event.currentTarget.valueAsNumber)} />

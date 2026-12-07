@@ -19,6 +19,17 @@ const MODES: { v: Mode; l: string; icon: string }[] = [
   { v: 'shuffle', l: '랜덤', icon: 'shuffle' },
 ];
 const btnBrand = 'inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-40';
+// 레벨이 오를수록 사용자가 고른 속도에 곱하는 배율. 사용자 선호는 유지하고 상대적으로만 늦춘다.
+const LEVEL_RATE: Record<number, number> = { 1: 1, 2: 1, 3: 0.85, 4: 0.8 };
+const CHUNK_GAP = 300;
+function clampRate(value: number): number {
+  return Math.min(1.4, Math.max(0.6, Math.round(value * 100) / 100));
+}
+/** 문장 길이에 비례한 발화 후 대기(600~1800ms). 공백을 뺀 글자 수로 계산한다. */
+function gapFor(text: string): number {
+  const chars = [...text.replace(/\s+/g, '')].length;
+  return Math.min(1800, Math.max(600, 600 + Math.max(0, chars - 12) * 40));
+}
 
 export default function PassivePage() {
   const [params] = useSearchParams();
@@ -37,6 +48,8 @@ export default function PassivePage() {
   const readKorean = useSettingsStore((s) => s.readKoreanInPractice);
   const passiveLock = useSettingsStore((s) => s.passiveLock);
   const setPassiveLock = useSettingsStore((s) => s.setPassiveLock);
+  const passiveChunk = useSettingsStore((s) => s.passiveChunk);
+  const autoLevelRate = useSettingsStore((s) => s.autoLevelRate);
   const [unlocked, setUnlocked] = useState(false);
   const session = useRef<AbortController | null>(null);
   const checkpoint = useRef<{ id: string; selection: string; index: number } | null>(null);
@@ -99,6 +112,8 @@ export default function PassivePage() {
       if (!lesson || signal.aborted) break;
       setCur(id);
       setPassiveLast(id);
+      const level = Number(lesson.level) || 1;
+      const levelRate = clampRate(autoLevelRate ? rate * (LEVEL_RATE[level] ?? 1) : rate);
       const lines = targetLines(lesson, target);
       const position = checkpoint.current;
       const offset = position?.id === id && position.selection === target ? position.index : 0;
@@ -112,10 +127,22 @@ export default function PassivePage() {
           await playbackDelay(250, signal);
           if (signal.aborted) return;
         }
-        if (line.speaker === 'B') await speakDialogueB(line.tl, rate);
-        else await speakAsync(line.tl, rate, voiceUri);
-        if (signal.aborted) return;
-        await playbackDelay(600, signal);
+        const speakLine = (text: string) => line.speaker === 'B'
+          ? speakDialogueB(text, levelRate)
+          : speakAsync(text, levelRate, voiceUri);
+        const chunks = Array.isArray(line.chunks) ? line.chunks.filter(Boolean) : [];
+        if (passiveChunk && chunks.length > 1) {
+          for (const chunk of chunks) {
+            if (signal.aborted) return;
+            await speakLine(chunk);
+            if (signal.aborted) return;
+            await playbackDelay(CHUNK_GAP, signal);
+          }
+        } else {
+          await speakLine(line.tl);
+          if (signal.aborted) return;
+          await playbackDelay(gapFor(line.tl), signal);
+        }
       }
       if (signal.aborted) return;
       checkpoint.current = null;

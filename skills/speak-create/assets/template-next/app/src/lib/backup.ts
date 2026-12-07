@@ -110,6 +110,8 @@ function readSettings(value: unknown): SettingsData {
     readKoreanInPractice = KOREAN_AUDIO_DEFAULTS.readKoreanInPractice,
     koreanVoiceUri = KOREAN_AUDIO_DEFAULTS.koreanVoiceUri,
     koreanRate = KOREAN_AUDIO_DEFAULTS.koreanRate,
+    passiveChunk = STUDY_SETTING_DEFAULTS.passiveChunk,
+    autoLevelRate = STUDY_SETTING_DEFAULTS.autoLevelRate,
   } = object(value);
   if (typeof showTarget !== 'boolean' || typeof showKo !== 'boolean' || typeof showIpa !== 'boolean' || typeof flashcardAutoPlay !== 'boolean') invalid();
   const showDialogueReading = dialogueReadingRaw === undefined ? showIpa : dialogueReadingRaw; // 이전 백업은 발음 토글 하나였다
@@ -128,7 +130,8 @@ function readSettings(value: unknown): SettingsData {
   if (typeof readKoreanInLessons !== 'boolean' || typeof readKoreanInPractice !== 'boolean') invalid();
   if (koreanVoiceUri !== null && typeof koreanVoiceUri !== 'string') invalid();
   if (!isPlaybackRate(koreanRate)) invalid();
-  return { showTarget, showKo, showIpa, showDialogueReading, fadeReading, theme: theme as SettingsData['theme'], passiveLock, ttsVolume, wifiOnlyDownloads, autoDownload, onboarded, installDismissedAt, fontSize, blueLight: blueLight as SettingsData['blueLight'], flashcardAutoPlay, rate, voiceMode, deviceAB, voiceUri, voiceUriB, readKoreanInLessons, readKoreanInPractice, koreanVoiceUri, koreanRate };
+  if (typeof passiveChunk !== 'boolean' || typeof autoLevelRate !== 'boolean') invalid();
+  return { showTarget, showKo, showIpa, showDialogueReading, fadeReading, theme: theme as SettingsData['theme'], passiveLock, ttsVolume, wifiOnlyDownloads, autoDownload, onboarded, installDismissedAt, fontSize, blueLight: blueLight as SettingsData['blueLight'], flashcardAutoPlay, rate, voiceMode, deviceAB, voiceUri, voiceUriB, readKoreanInLessons, readKoreanInPractice, koreanVoiceUri, koreanRate, passiveChunk, autoLevelRate };
 }
 
 function readFlashcards(value: unknown) {

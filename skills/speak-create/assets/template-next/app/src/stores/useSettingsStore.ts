@@ -36,6 +36,10 @@ export type SettingsData = {
   readKoreanInPractice: boolean;
   koreanVoiceUri: string | null;
   koreanRate: number;
+  /** 편하게 듣기에서 긴 문장을 의미 단위(chunk)로 끊어 재생한다. */
+  passiveChunk: boolean;
+  /** 편하게 듣기에서 레벨이 오를수록 재생 속도를 조금 느리게 한다. */
+  autoLevelRate: boolean;
 };
 
 export const KOREAN_AUDIO_DEFAULTS = {
@@ -58,6 +62,8 @@ export const STUDY_SETTING_DEFAULTS = {
   installDismissedAt: 0,
   blueLight: 0 as BlueLight,
   flashcardAutoPlay: true,
+  passiveChunk: false,
+  autoLevelRate: true,
 };
 
 export const PLAYBACK_RATE_RANGE = { min: 0.6, max: 1.4, step: 0.05 };
@@ -81,6 +87,8 @@ type S = SettingsData & {
   setBlueLight: (v: BlueLight) => void;
   setTheme: (v: Theme) => void;
   setPassiveLock: (v: boolean) => void;
+  setPassiveChunk: (v: boolean) => void;
+  setAutoLevelRate: (v: boolean) => void;
   setTtsVolume: (v: number) => void;
   setWifiOnlyDownloads: (v: boolean) => void;
   setAutoDownload: (v: boolean) => void;
@@ -114,6 +122,8 @@ export const useSettingsStore = create<S>()(
       setBlueLight: (blueLight) => set({ blueLight }),
       setTheme: (theme) => set({ theme }),
       setPassiveLock: (passiveLock) => set({ passiveLock }),
+      setPassiveChunk: (passiveChunk) => set({ passiveChunk }),
+      setAutoLevelRate: (autoLevelRate) => set({ autoLevelRate }),
       setTtsVolume: (ttsVolume) => set({ ttsVolume }),
       setWifiOnlyDownloads: (wifiOnlyDownloads) => set({ wifiOnlyDownloads }),
       setAutoDownload: (autoDownload) => set({ autoDownload }),
